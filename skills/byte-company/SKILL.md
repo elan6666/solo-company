@@ -13,14 +13,20 @@ metadata:
 
 > **弱模型/新手防崩第一铁律**：不要靠拍脑袋重写架构。所有决策查路由表、所有目录用脚手架脚本生成、所有建站改配置文件、所有阶段跑 `gate-check.mjs` 过退出码 `0` 才算完成。
 
-## 资产路径解析
+## 资产路径解析（先跑这行定位 `$BC_ROOT`）
 
-先定位本仓库（或安装目录）根目录 `$BC_ROOT`（包含 `templates/` 与 `scripts/` 的目录；若当前技能装在 `~/.workbuddy/skills/byte-company` 或 `~/.agents/skills/byte-company`，检查同级 `.byte-company-install.json` 中的 `sourceRepo` 字段获取 `$BC_ROOT`）。
+执行脚本前，先用下面这条命令自动解析 `byte-company` 仓库根目录 `$BC_ROOT`（不要瞎猜路径）：
+
+```bash
+BC_ROOT=$(python3 -c "import json,pathlib; p=[pathlib.Path.home()/'.workbuddy/skills/.byte-company-install.json', pathlib.Path.home()/'.agents/skills/.byte-company-install.json']; f=next((x for x in p if x.exists()), None); print(json.loads(f.read_text())['sourceRepo'] if f else '.')")
+echo "BC_ROOT=$BC_ROOT"
+```
 
 关键依赖文件：
 - 商业路由矩阵：`$BC_ROOT/templates/business-matrices/routing-matrix.json`
 - 画像数据结构：`$BC_ROOT/templates/business-matrices/company-profile.schema.json`
 - 访谈话术参考：[references/questionnaire.md](references/questionnaire.md)
+- WorkBuddy 项目初始化脚本：`$BC_ROOT/scripts/workbuddy-project.mjs`
 - 工作区一键生成脚本：`$BC_ROOT/scripts/scaffold-company.mjs`
 - 硬门禁检查脚本：`$BC_ROOT/scripts/gate-check.mjs`
 
@@ -46,13 +52,19 @@ metadata:
 2. **查表出蓝图，不靠自由发挥**：
    - 读取 `routing-matrix.json`，精准匹配 `business_mode` + `product_attribute` + `session_count`。
    - 向老板展示：为什么推荐这几个媒体渠道（按“高相关性 + 易上手”排 P0/P1/P2）、4 个会话各自管什么、独立站用哪套苹果皮肤、域名推荐哪家注册商。
-3. **落盘并一键生成骨架**：
-   - 将用户确认的信息保存为 `<项目目录>/company-profile.json`（严格符合 `company-profile.schema.json`）。
-   - 执行：
+3. **自动在 WorkBuddy 创建项目目录并落盘骨架**：
+   - 若用户未指定其他目录（或当前对话还在默认临时分组），优先将项目目录创建在 `~/WorkBuddy/opc-<brand_slug>`，并先运行 `workbuddy-project.mjs` 初始化与探测分组绑定：
      ```bash
-     node "$BC_ROOT/scripts/scaffold-company.mjs" --profile "<项目目录>/company-profile.json" --target "<项目目录>"
-     node "$BC_ROOT/scripts/gate-check.mjs" --project "<项目目录>" --stage stage3
+     PROJECT_DIR="$HOME/WorkBuddy/opc-<brand_slug>"
+     node "$BC_ROOT/scripts/workbuddy-project.mjs" --slug "<brand_slug>" --name "<公司名>" --target "$PROJECT_DIR"
      ```
+   - 将用户确认的信息保存为 `"$PROJECT_DIR/company-profile.json"`（严格符合 `company-profile.schema.json`）。
+   - 执行一键建站与工作区生成，并在项目目录内完成所有后续动作：
+     ```bash
+     node "$BC_ROOT/scripts/scaffold-company.mjs" --profile "$PROJECT_DIR/company-profile.json" --target "$PROJECT_DIR"
+     node "$BC_ROOT/scripts/gate-check.mjs" --project "$PROJECT_DIR" --stage stage3
+     ```
+   - 若 `workbuddy-project.mjs` 显示当前目录尚未绑定为 WorkBuddy 分组，提醒老板直接在 WorkBuddy 输入框左下角点「选择分组」选中 `$PROJECT_DIR`（若已在该分组目录中则直接继续 Stage 4–7）。
 
 ## 日常 3 句极简口令（部署完后每天用）
 

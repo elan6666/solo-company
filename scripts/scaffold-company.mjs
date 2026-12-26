@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node
 import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolveDefaultProjectDir } from './workbuddy-project.mjs'
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const MATRIX = JSON.parse(readFileSync(join(REPO_ROOT, 'templates/business-matrices/routing-matrix.json'), 'utf8'))
@@ -189,7 +190,7 @@ ${channelLines}
 
 ## 二、在 WorkBuddy 中开启 ${roles.length} 个固定会话（复制粘贴即入职）
 
-在 **WorkBuddy**（或 Codex / Claude Code / Antigravity）里打开本工作区目录 \`${targetDir}\`，新建 **${roles.length} 个会话窗口**，分别重命名为下方名称并粘贴对应开场指令：
+在 **WorkBuddy** 桌面端中点击左上角 **「新建任务」**，再点击输入框左下角 **「选择分组」**，添加并选中本项目目录 \`${targetDir}\`。随后在该分组下新建 **${roles.length} 个会话窗口**，分别重命名为下方名称并粘贴对应开场指令（Codex / Claude Code / Antigravity 用户同理打开同一项目目录）：
 
 ${roles
   .map(
@@ -419,19 +420,20 @@ function generateSiteConfig(profile, modeConfig) {
 
 function main() {
   const args = parseArgs(process.argv.slice(2))
-  if (!args.profile || !args.target) {
-    console.error('Usage: node scripts/scaffold-company.mjs --profile <company-profile.json> --target <output-dir> [--skip-site-build]')
+  if (!args.profile) {
+    console.error('Usage: node scripts/scaffold-company.mjs --profile <company-profile.json> [--target <output-dir>] [--skip-site-build]')
     process.exit(2)
   }
 
   const profilePath = resolve(args.profile)
-  const targetDir = resolve(args.target)
   const profile = JSON.parse(readFileSync(profilePath, 'utf8'))
   const errors = validateProfile(profile)
   if (errors.length) {
     console.error('INVALID company-profile.json:\n' + errors.map(e => '  - ' + e).join('\n'))
     process.exit(1)
   }
+
+  const targetDir = resolve(args.target || resolveDefaultProjectDir(profile.brand_slug))
 
   const modeConfig = MATRIX.business_modes[profile.business_mode]
   const roles = buildRoles(modeConfig, Number(profile.session_count))
@@ -465,6 +467,22 @@ function main() {
     'utf8'
   )
   writeFileSync(join(targetDir, '.byte-os/repair-log.json'), JSON.stringify({ schema_version: 1, entries: [] }, null, 2) + '\n', 'utf8')
+  writeFileSync(
+    join(targetDir, '.workbuddy-project.json'),
+    JSON.stringify(
+      {
+        schema: 1,
+        slug: profile.brand_slug,
+        name: profile.company_name,
+        path: targetDir,
+        workbuddyGroupHint: `opc-${profile.brand_slug}`,
+        updatedAt: new Date().toISOString()
+      },
+      null,
+      2
+    ) + '\n',
+    'utf8'
+  )
 
   for (const role of roles) {
     writeFileSync(join(targetDir, 'roles', `${role.id}.md`), renderRoleDoc(role, profile, targetDir), 'utf8')

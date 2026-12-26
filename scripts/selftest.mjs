@@ -97,6 +97,15 @@ try {
   }
   console.log('[PASS] domain-check.mjs offline verification')
 
+  // 1b) Test workbuddy-project.mjs & default target resolution (in isolated dir)
+  const wbTarget = join(tmpBase, 'wb-workspace', 'opc-waterproof-demo')
+  const wbOut = runNode('scripts/workbuddy-project.mjs', ['--slug', 'waterproof-demo', '--name', '防水外贸测试', '--target', wbTarget])
+  const wbJson = JSON.parse(wbOut)
+  if (wbJson.status !== 'ready' || wbJson.projectDir !== wbTarget) {
+    throw new Error('workbuddy-project.mjs did not produce expected ready payload')
+  }
+  console.log('[PASS] workbuddy-project.mjs project creation')
+
   // 2) Test all 3 profiles end-to-end through scaffold -> site check -> gate check
   for (const tc of TEST_PROFILES) {
     const dir = join(tmpBase, tc.name)

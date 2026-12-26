@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "test": "node scripts/selftest.mjs",
+    "wb:project": "node scripts/workbuddy-project.mjs",
     "domain:check": "node scripts/domain-check.mjs",
     "scaffold": "node scripts/scaffold-company.mjs",
     "gate": "node scripts/gate-check.mjs"
