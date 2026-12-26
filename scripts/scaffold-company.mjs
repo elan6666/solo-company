@@ -188,13 +188,14 @@ ${channelLines}
 
 ---
 
-## 二、在 WorkBuddy 中开启 ${roles.length} 个固定会话（复制粘贴即入职）
+## 二、在 WorkBuddy 中开启 ${roles.length} 个固定会话（引导开窗，零配置复用免费模型）
 
-在 **WorkBuddy** 桌面端中点击左上角 **「新建任务」**，再点击输入框左下角 **「选择分组」**，添加并选中本项目目录 \`${targetDir}\`。随后在该分组下新建 **${roles.length} 个会话窗口**，分别重命名为下方名称并粘贴对应开场指令（Codex / Claude Code / Antigravity 用户同理打开同一项目目录）：
+1. **当前正在对话的窗口就是 \`0-${roles[0]?.title || '总控'}\`（已就位，无需重开）**。
+2. 只需在 **WorkBuddy** 左上角点 **「新建任务」** → 左下角 **「选择分组」** 选中 \`${targetDir}\`，用同样方法再开 **${Math.max(roles.length - 1, 1)} 个员工窗口**，分别重命名并把下面对应开场白贴进去（Codex / Claude Code / Antigravity 用户同理打开同一项目目录）：
 
 ${roles
   .map(
-    (r, idx) => `### 会话 ${idx}：\`${idx}-${r.title}\`（岗位 ID：\`${r.id}\`）
+    (r, idx) => `### 会话 ${idx}${idx === 0 ? '（当前窗口）' : ''}：\`${idx}-${r.title}\`（岗位 ID：\`${r.id}\`）
 
 \`\`\`text
 本会话承担「${profile.company_name}」一人公司的【${r.title}（${r.id}）】岗位。
@@ -208,10 +209,11 @@ ${roles
   )
   .join('\n')}
 
-## 三、两种跨会话协作方式
+## 三、日常怎么跨对话协作
 
-1. **已启用 Byte Bridge 时**：在总控窗口直接说“把任务派给 \`${roles[1]?.id || 'worker'}\`”，总控会自动通过 \`byte-bridge\` 派单并回传验收。
-2. **WorkBuddy 零依赖双模（免配置随时可用）**：总控把任务写进 \`tasks/<TASK_ID>/dispatch.md\` 并给你一句极短派单口令，你贴到对应员工窗口；员工跑完写回执，你回总控说一句“验收 \`<TASK_ID>\`”即可。
+1. **首选默认 · 引导开窗 + 一句口令接力（零成本复用 WorkBuddy 免费模型）**：总控运行 \`workbuddy-dispatch.mjs dispatch\` 把任务写进 \`tasks/<TASK_ID>/dispatch.md\` 并给出 \`userGuide\` 接力指引，你把那 **1 句短口令**贴给对应员工窗口；员工完成落盘回执后，回总控说一句 **「验收 \`<TASK_ID>\`」**，总控跑 \`verify\` 独立核验产物。
+2. **进阶可选 · 自备 Key 后台独立执行**：如果配置了 DeepSeek/GLM/OpenAI API Key，可加 \`--mode subagent-api\` 由脚本直接在后台拉起隔离上下文员工。
+3. **跨工具原生协作（Codex / Antigravity / DSH 等）**：若使用支持 \`byte-skills\` / \`byte-bridge\` 的客户端，总控可直接通过 \`byte-bridge\` 派单并回传验收。
 
 ## 四、后续每天只用这 3 句话指挥总控
 

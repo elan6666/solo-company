@@ -38,21 +38,26 @@ node "$SOLO_ROOT/scripts/scaffold-company.mjs" --profile "<项目目录>/company
   2. 运行 `python3 ~/.workbuddy/skills/byte-bridge/scripts/bridge.py doctor` 与 `preflight` 核查连通性。
   3. 总控通过 `byte-bridge` 发送任务单路径，员工完成后回报产物路径、命令退出码与截图证据，总控独立复核后推进下一步。
 
-### 模式 B：WorkBuddy 专用三模跨对话桥接器（`scripts/workbuddy-dispatch.mjs`）
-由于 WorkBuddy 原生对话内不开放 `create_chat` 工具，仓库内置了 `scripts/workbuddy-dispatch.mjs` 提供 3 种派单与验单模式（共享同一套 `tasks/<TASK_ID>/dispatch.md`、`receipt.md` 与 `.opc/team-sessions.json`）：
-1. **`--mode subagent-api`（纯后台真独立员工，零打扰推荐）**：
-   - 若本机配置了 `~/.config/deepseek/api.key`（或 `glm`/`openai`），总控执行一条命令即可在后台为指定角色（如 `content_media`）开启**完全独立上下文**（仅注入 `AGENTS.md` + `COMPANY_TRUTH.md` + `roles/<role>.md` + 任务单与素材），严控只写 `tasks/<TASK_ID>/<role>/` 并自动落盘成品与 `receipt.md`；
+### 模式 B：WorkBuddy 引导开窗协作与后台可选模式（`scripts/workbuddy-dispatch.mjs`）
+由于 WorkBuddy 原生对话内不开放跨窗口新建/发消息接口，**默认推荐由总控引导老板自己在 WorkBuddy 里按同一分组开出 4 个窗口并用 1 句口令接力**（100% 稳定、直接复用 WorkBuddy 免费内置模型）：
+
+1. **首选默认 · `--mode handoff`（引导开窗 + 一句口令接力，推荐）**：
+   - 初始化时在 WorkBuddy：当前窗口即 **`0-总控`**；总控引导老板点击左上角「新建任务」→ 左下角「选择分组」选中 `<项目目录>`，再开出另外 3 个员工窗口（`1-<岗位>`、`2-<岗位>`、`3-<岗位>`），按 `ONBOARDING.md` 各自发一次开场白即可。
+   - 日常派单时，总控先跑命令生成 `tasks/<TASK_ID>/dispatch.md` 并输出 `userGuide`（指明切到哪个窗口、贴哪 1 句短口令）；老板贴过去等员工写完回执，再回总控说一句 `验收 <TASK_ID>`：
+   ```bash
+   node "$SOLO_ROOT/scripts/workbuddy-dispatch.mjs" dispatch \
+     --project "<项目目录>" --task TASK-001 --role content_media \
+     --title "客户问答转英文博客" --input-file "<素材路径>" --mode handoff
+   ```
+2. **进阶可选 · `--mode subagent-api`（纯后台独立上下文员工）**：
+   - 当老板自备了 `~/.config/deepseek/api.key`（或 `glm`/`openai`）且希望零切窗、全后台直跑时选用：脚本直接为目标角色开启独立上下文并严格限定只写 `tasks/<TASK_ID>/<role>/`。
    ```bash
    node "$SOLO_ROOT/scripts/workbuddy-dispatch.mjs" dispatch \
      --project "<项目目录>" --task TASK-001 --role content_media \
      --title "客户问答转英文博客" --input-file "<素材路径>" \
      --mode subagent-api --provider deepseek
    ```
-2. **`--mode workbuddy-ui`（macOS 显式授权自动开窗）**：
-   - 仅当老板希望直接在 WorkBuddy 左侧新建窗口并复用客户端免费模型时显式传入：自动唤起 WorkBuddy `Cmd+N` 并投递 1 行极短接单口令（若未开辅助功能权限则自动优雅降级为 `handoff`）。
-3. **`--mode handoff`（零依赖 WorkBuddy 人工接力兜底，100% 稳定）**：
-   - 无需任何额外 API Key 或 UI 权限：生成 `tasks/<TASK_ID>/dispatch.md` 并输出 1 行极短复制口令给老板贴入对应 WorkBuddy 窗口（如 `0-总控`、`1-research`、`2-content_media`、`3-publish`）。
-4. **独立验单（无论哪一种模式，强制执行）**：
+3. **独立验单（无论哪一种模式，强制执行）**：
    ```bash
    node "$SOLO_ROOT/scripts/workbuddy-dispatch.mjs" verify --project "<项目目录>" --task TASK-001 --role content_media
    ```

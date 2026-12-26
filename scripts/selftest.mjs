@@ -169,7 +169,7 @@ try {
       '--mode',
       'handoff'
     ])
-    if (!dispatchOut.includes('"status": "dispatched"')) {
+    if (!dispatchOut.includes('"status": "dispatched"') || !dispatchOut.includes('"userGuide"')) {
       throw new Error(`${tc.name} workbuddy-dispatch handoff failed`)
     }
     writeFileSync(join(dir, 'tasks/E2E-VERIFY-001/lead/receipt.md'), '# E2E Receipt\n\nStatus: verified\n', 'utf8')

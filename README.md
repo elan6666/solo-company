@@ -104,7 +104,7 @@ solo-company/
 ├── scripts/
 │   ├── workbuddy-project.mjs        # 自动识别 ~/WorkBuddy 并创建/绑定一人公司工作区
 │   ├── scaffold-company.mjs         # 一键生成多会话工作区 + 独立站初始化
-│   ├── workbuddy-dispatch.mjs       # 三模跨对话派单与独立验单（handoff / subagent-api / workbuddy-ui）
+│   ├── workbuddy-dispatch.mjs       # 跨对话派单与独立验单（引导开窗口令接力 handoff 默认 / 可选 subagent-api）
 │   ├── add-insight.mjs              # 博客/洞察安全上站器（自动校验英文纯度 + 失败自动回滚）
 │   ├── repair-runner.mjs            # 代码级 L1/L3 自愈执行包装器（强制记录 .opc/repair-log.json）
 │   ├── domain-check.mjs             # RDAP + DNS + HKIRC whois 在线查域名可用性与注册商建议
@@ -132,7 +132,7 @@ node scripts/gate-check.mjs --project /tmp/demo-opc --stage stage5
 已使用纯轻量级非思考模型 `deepseek-flash` 扮演 3 类典型新手（外贸 B2B 港企工厂 / 跨境 B2C 宠物用品 / 国内 B2B 工程批发）跑完 [`evals/run-weak-model-eval.py`](evals/run-weak-model-eval.py)：
 - 商业模式路由、行业皮肤匹配、未核实事实防幻觉保留、工作区脚手架生成、苹果风静态官网构建及全量 `gate-check.mjs`：**3/3 案例全绿通过**；
 - 故障自愈测试（注入违禁个人邮箱与 `TODO` 构建报错）：精准定级 L1、定位源配置 `site.config.mjs` 并重跑构建验证，**零甩锅**；
-- 苹果级官网脚手架经 Playwright 9 组视口/昼夜主题/中英繁语言矩阵 + 3 项实时交互核验：**0 溢出、0 裂图、0 告警**。
+- 苹果级官网脚手架经 Playwright 12 组视口/昼夜主题/中英繁语言矩阵 + 6 项实时交互核验：**0 溢出、0 裂图、0 告警**。
 
 ---
 

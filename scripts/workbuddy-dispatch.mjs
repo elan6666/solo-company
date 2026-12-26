@@ -1,15 +1,12 @@
 #!/usr/bin/env node
 // WorkBuddy Multi-Session Dispatch & Verification Bridge.
-// Supports 3 cooperation modes:
-//   - handoff (default zero-dependency shared-folder + 1-line copy relay)
-//   - subagent-api (headless independent worker via DeepSeek/GLM/OpenAI local key, strict write-scope isolation)
-//   - workbuddy-ui (explicitly requested macOS UI open-task cue via osascript, gracefully falls back to handoff)
+// Default mode guides the user to open role windows in WorkBuddy under the same project group and relay 1-line prompts.
+// Optional subagent-api mode runs headless independent workers via DeepSeek/GLM/OpenAI local keys.
 // Usage:
 //   node scripts/workbuddy-dispatch.mjs init-team --project <dir>
-//   node scripts/workbuddy-dispatch.mjs dispatch --project <dir> --task <ID> --role <role> --title <title> [--brief-file <md> | --brief <txt>] [--input-file <path>] [--mode handoff|subagent-api|workbuddy-ui] [--provider deepseek|glm|openai]
+//   node scripts/workbuddy-dispatch.mjs dispatch --project <dir> --task <ID> --role <role> --title <title> [--brief-file <md> | --brief <txt>] [--input-file <path>] [--mode handoff|subagent-api] [--provider deepseek|glm|openai]
 //   node scripts/workbuddy-dispatch.mjs verify --project <dir> --task <ID> --role <role>
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
 import { homedir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 
@@ -205,32 +202,6 @@ async function runSubagentApi({ projectDir, task, role, dispatchContent, inputCo
   return { model: spec.model, writtenFiles, receiptRel: `tasks/${task}/${role}/receipt.md` }
 }
 
-function tryWorkbuddyUiCue(relayPrompt) {
-  if (process.platform !== 'darwin' || !existsSync('/Applications/WorkBuddy.app')) {
-    return { delivered: false, reason: 'WorkBuddy.app on macOS not found.' }
-  }
-  try {
-    const isRunning = execFileSync('pgrep', ['-x', 'Electron'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-    if (!isRunning) return { delivered: false, reason: 'WorkBuddy Electron process is not currently running.' }
-    execFileSync('pbcopy', { input: relayPrompt, encoding: 'utf8' })
-    const appleScript = [
-      'tell application "WorkBuddy" to activate',
-      'delay 0.4',
-      'tell application "System Events"',
-      '  keystroke "n" using command down',
-      '  delay 0.5',
-      '  keystroke "v" using command down',
-      '  delay 0.2',
-      '  key code 36',
-      'end tell'
-    ].join('\n')
-    execFileSync('osascript', ['-e', appleScript], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
-    return { delivered: true }
-  } catch (err) {
-    return { delivered: false, reason: (err.stderr || err.message || 'osascript cue blocked').toString().trim() }
-  }
-}
-
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   if (!args.cmd || !args.project) {
@@ -277,8 +248,15 @@ async function main() {
     writeFileSync(dispatchPath, dispatchContent, 'utf8')
 
     const relayPrompt = `请接单 tasks/${args.task}/dispatch.md（你是 ${args.role} 岗，先读 AGENTS.md、COMPANY_TRUTH.md 与 roles/${args.role}.md，产物写进 tasks/${args.task}/${args.role}/ 并落盘 receipt.md）。`
+    const roleMeta = data.sessions?.[args.role]
+    const winLabel = roleMeta?.recommendedWindowName || args.role
+    const userGuide = [
+      `1. 在 WorkBuddy 切换到「${winLabel}」窗口（若尚未打开：点击左上角「新建任务」→ 左下角「选择分组」选中项目目录，按 ONBOARDING.md 发送一次该岗位开场白）。`,
+      `2. 粘贴以下 1 句派单口令发送即可：${relayPrompt}`,
+      `3. 员工回复完成后，回到总控窗口说一句：「验收 ${args.task}」。`
+    ].join('\n')
 
-    let resultMeta = { mode: args.mode, degraded: false }
+    let resultMeta = { mode: args.mode, degraded: false, userGuide }
     if (args.mode === 'subagent-api') {
       const apiOut = await runSubagentApi({
         projectDir,
@@ -289,11 +267,13 @@ async function main() {
         provider: args.provider
       })
       resultMeta = { ...resultMeta, ...apiOut }
-    } else if (args.mode === 'workbuddy-ui') {
-      const uiOut = tryWorkbuddyUiCue(relayPrompt)
-      resultMeta = uiOut.delivered
-        ? { ...resultMeta, uiDelivered: true }
-        : { mode: 'handoff', degraded: true, fallbackReason: uiOut.reason }
+    } else if (args.mode !== 'handoff') {
+      resultMeta = {
+        mode: 'handoff',
+        degraded: true,
+        userGuide,
+        fallbackReason: 'WorkBuddy 模式默认引导用户自行开窗，不自动抢占焦点。'
+      }
     }
 
     data.dispatches.push({

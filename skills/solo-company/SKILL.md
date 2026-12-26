@@ -25,7 +25,7 @@ echo "SOLO_ROOT=$SOLO_ROOT"
 | 用户大概说什么（自然语言） | 加载哪份参考 | 立即执行什么 |
 | --- | --- | --- |
 | “帮我从零搭一人公司 / 做外贸/内销/批发” | [访谈问卷](references/questionnaire.md) + 下方 7 阶段流程 | 分 2 轮提问 → 查 `routing-matrix.json` → `workbuddy-project.mjs` + `scaffold-company.mjs` |
-| “帮我建多会话协作 / 设 4 个员工 / 怎么派单” | [多会话协作部署](references/team-deploy.md) | 跑 `workbuddy-dispatch.mjs init-team` / 三模派单（`subagent-api` / `workbuddy-ui` / `handoff`）与 `verify` 独立验单 |
+| “帮我建多会话协作 / 设 4 个员工 / 怎么派单” | [多会话协作部署](references/team-deploy.md) | 跑 `workbuddy-dispatch.mjs init-team`，默认引导用户按分组开 4 窗 + 一句口令接力（`handoff`；可选 `subagent-api`）并 `verify` 验单 |
 | “帮我准备固定浏览器 / 要登哪些账号” | [固定浏览器与账号托管](references/browser-auth.md) | 跑 `browser-init.mjs` → 按蓝图出 P0→P1 登录打卡表 → 人工登录后截图核验 |
 | “帮我做一个苹果风官网 / 改产品内容 / 换皮肤 / 压实拍图” | [苹果级独立站设计包](references/apple-site.md) | 改 `site/site.config.mjs` 与 `assets/photos/`（先跑 `optimize-photos.mjs`），禁改排版源码 → 用 `repair-runner.mjs` 跑构建与视觉验收 |
 | “把这篇文章/问答总结发到独立站” | [苹果级独立站设计包](references/apple-site.md) | 用 `add-insight.mjs --site <dir>/site --json <article.json>` 安全写入并自动重建验收（禁手改 JS） |
