@@ -1,22 +1,13 @@
----
-name: byte-company-browser
-description: 为一人公司初始化固定独立浏览器环境（隔离日常浏览器、持久保留登录态），按蓝图顺序引导新手完成域名/Cloudflare/GitHub/媒体账号分步登录打卡，并用视觉截图验证登录态。
-metadata:
-  origin: byte-company
-  version: "1.0.0"
-  primary_client: workbuddy
----
+# 固定浏览器与账号登录托管（`browser-auth`）
 
-# Byte Company Browser · 固定浏览器与账号登录托管
-
-新手最常遇到的崩溃是：AI 每次新开无痕浏览器都要重新扫码登录，或者乱动老板自己日常看网页的 Chrome。本技能把浏览器环境彻底标准化。
+新手最常遇到的崩溃是：AI 每次新开无痕浏览器都要重新扫码登录，或者乱动老板自己日常看网页的 Chrome。本手册把浏览器环境彻底标准化。
 
 ## 1. 启动项目专属固定浏览器
 
 运行一键初始化脚本（默认创建一个独立的 Chrome Profile 保存在 `<项目目录>/.browser/company-profile`，与日常 Chrome 完全互不干扰；如果在 WorkBuddy 内置浏览器或 ego 独立空间里使用，同样遵循独立空间原则）：
 
 ```bash
-node "$BC_ROOT/scripts/browser-init.mjs" --project "<项目目录>" --port 9222
+node "$SOLO_ROOT/scripts/browser-init.mjs" --project "<项目目录>" --port 9222
 ```
 
 脚本会检查：

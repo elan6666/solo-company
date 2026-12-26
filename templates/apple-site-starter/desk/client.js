@@ -1,9 +1,9 @@
 // Client runtime: adaptive theme, zero-reload i18n, mobile drawer, stage switcher, rail scroller & email draft helper.
 (() => {
   const root = document.documentElement
-  const THEME_KEY = 'bc-site-appearance'
-  const LANG_KEY = 'bc-site-lang'
-  const DRAFT_KEY = 'bc-inquiry-draft'
+  const THEME_KEY = 'opc-site-appearance'
+  const LANG_KEY = 'opc-site-lang'
+  const DRAFT_KEY = 'opc-inquiry-draft'
   const SUPPORTED_LANGS = (root.dataset.langs || 'en,zh-CN,zh-HK').split(',').filter(Boolean)
 
   // 1. Adaptive Day/Night Appearance (07:00 light / 19:00 dark, user overridable)

@@ -1,13 +1,4 @@
----
-name: byte-company-taskflow
-description: 通用日常任务拆解器（Meta-Skill）：不把千人千面的具体业务写成死规则，而是教 Agent 把老板任意一句日常需求（客户对话转博客社媒、商品图改图上架、找客户写开发信等）动态拆解为可跨岗位执行、带安全闸门和机械验收标准的专属 SOP。
-metadata:
-  origin: byte-company
-  version: "1.0.0"
-  primary_client: workbuddy
----
-
-# Byte Company Taskflow · 通用任务拆解器（Meta-Skill）
+# 通用任务拆解器（`taskflow-decomposer`）
 
 一人公司的日常业务千变万化：
 - 有的老板想把“每天和客户的聊天记录 → 总结脱敏 → 写博客发独立站 + 改写 LinkedIn/小红书”；
@@ -52,5 +43,5 @@ metadata:
 
 - [ ] 是否明确了哪一步归哪个已有岗位、各自写哪个目录？
 - [ ] 是否默认先落到“本地/草稿”，没有擅自公开发布或群发？
-- [ ] 是否写明了遇到报错时先走 `byte-company-repair` L1 自愈循环，而不是卡住就问老板？
+- [ ] 是否写明了遇到报错时先走 [L1 自愈循环](repair-loop.md)，而不是卡住就问老板？
 - [ ] 是否附带了下次复用的一句话口令？

@@ -1,0 +1,64 @@
+---
+name: solo-company
+description: Use when the user wants to bootstrap, customize, or operate an AI one-person company in natural language (especially in WorkBuddy, or compatible harnesses). Handles business intake & routing, multi-session team setup (optionally calling Byte Skills as workflow engine), isolated browser login checklists, Apple-grade static site generation, domain & Cloudflare Pages launch, dynamic daily task decomposition, and autonomous L1 repair loops.
+metadata:
+  origin: solo-company
+  version: "2.0.0"
+  primary_client: workbuddy
+---
+
+# Solo Company
+
+独立的一人公司全自动部署与经营入口：用户无需记任何子命令，只需在 WorkBuddy（或兼容客户端）输入 `/solo-company` 或用大白话提需求，你按意图按需加载对应的 `references/` 手册并执行确定性脚本；跨对话协作与工作流调度可按需调用外部 [`byte-skills`](https://github.com/elan6666/byte-skills) 作为底层引擎。
+
+> **弱模型/新手防崩第一铁律**：不靠拍脑袋硬写。路由查矩阵、工作区用脚手架生成、建站只改配置文件、完成靠脚本退出码 `0` 与视觉截图证明。
+
+## 定位 `$SOLO_ROOT`（首次执行先跑这行）
+
+```bash
+SOLO_ROOT=$(python3 -c "import json,pathlib; p=[pathlib.Path.home()/'.workbuddy/skills/.solo-company-install.json', pathlib.Path.home()/'.agents/skills/.solo-company-install.json']; f=next((x for x in p if x.exists()), None); print(json.loads(f.read_text())['sourceRepo'] if f else '.')")
+echo "SOLO_ROOT=$SOLO_ROOT"
+```
+
+## 自然语言意图路由表（按需加载，不要一次全读）
+
+| 用户大概说什么（自然语言） | 加载哪份参考 | 立即执行什么 |
+| --- | --- | --- |
+| “帮我从零搭一人公司 / 做外贸/内销/批发” | [访谈问卷](references/questionnaire.md) + 下方 7 阶段流程 | 分 2 轮提问 → 查 `routing-matrix.json` → `workbuddy-project.mjs` + `scaffold-company.mjs` |
+| “帮我建多会话协作 / 设 4 个员工 / 怎么派单” | [多会话协作部署](references/team-deploy.md) | 按需调用外部 `byte-skills`（或 WorkBuddy 共享目录双模）并生成 `roles/` 与 `ONBOARDING.md` |
+| “帮我准备固定浏览器 / 要登哪些账号” | [固定浏览器与账号托管](references/browser-auth.md) | 跑 `browser-init.mjs` → 按蓝图出 P0→P1 登录打卡表 → 人工登录后截图核验 |
+| “帮我做一个苹果风官网 / 改产品内容 / 换皮肤” | [苹果级独立站设计包](references/apple-site.md) | 只改 `site/site.config.mjs`（禁改栅格 CSS）→ `build.mjs` → `check-build.mjs` → `qa-playwright.mjs` |
+| “帮我取名查域名 / 配 Cloudflare / 搞企业邮箱” | [域名、CF 与邮箱](references/domain-cloudflare.md) | 跑 `domain-check.mjs` → HKDNR/CF/GoDaddy 推荐 → Cloudflare Pages CI + SPF/DKIM/DMARC |
+| “把【某种日常工作】做成自动流程 / 发博客/上架/找客户” | [通用任务拆解器](references/taskflow-decomposer.md) | 用 5 步通用拆解公式动态生成 `workflows/<slug>.md`（默认草稿模式 + 机械验收） |
+| “跑个真实样例测试 / 刚才报错了怎么办” | [防甩锅自愈循环](references/repair-loop.md) | 先判 L1/L2/L3，L1 内部修 3–5 轮重跑，最后用 `gate-check.mjs --stage all` 验收 |
+| “体检一下” | — | 跑 `gate-check.mjs --project <dir> --stage all` + 检查浏览器与协作状态，5 行汇报 |
+| “今天干什么” | — | 读 `STATE.md`、`ledgers/*.md` 与 `tasks/`，推荐今日最高优先级 3 件事等拍板 |
+
+---
+
+## 完整从零部署：7 阶段推进流
+
+当用户说“帮我从零搭一个一人公司”时，按以下 7 阶段依次推进，每阶段收尾向用户简要汇报进度：
+
+1. **Stage 1 · 分轮访谈（[questionnaire.md](references/questionnaire.md)）**：最多问 2 轮大白话（生意类型、产品与目标市场、会话数默认 **4 个**、是否要独立站 + 1 件最想自动化日常活、品牌名/香港主体/2–3 条硬事实）。不追问、不编造未确认事实。
+2. **Stage 2 · 定制蓝图**：读取 `$SOLO_ROOT/templates/business-matrices/routing-matrix.json`，匹配 `business_mode`、`product_attribute` 和 `session_count`，向用户展示《一人公司定制蓝图》（推荐媒体优先级、岗位分工、苹果皮肤、域名策略），获确认后落盘 `<项目目录>/company-profile.json`（符合 `company-profile.schema.json`）。
+3. **Stage 3 · 自动在 WorkBuddy 创建项目并部署协作（[team-deploy.md](references/team-deploy.md)）**：
+   - 未指定目录时默认建在 `~/WorkBuddy/opc-<brand_slug>`：
+     ```bash
+     PROJECT_DIR="$HOME/WorkBuddy/opc-<brand_slug>"
+     node "$SOLO_ROOT/scripts/workbuddy-project.mjs" --slug "<brand_slug>" --name "<公司名>" --target "$PROJECT_DIR"
+     node "$SOLO_ROOT/scripts/scaffold-company.mjs" --profile "$PROJECT_DIR/company-profile.json" --target "$PROJECT_DIR"
+     node "$SOLO_ROOT/scripts/gate-check.mjs" --project "$PROJECT_DIR" --stage stage3
+     ```
+   - 如尚未绑定分组，提示老板在 WorkBuddy 左下角点「选择分组」选中 `$PROJECT_DIR`。
+4. **Stage 4 · 固定浏览器与首批登录（[browser-auth.md](references/browser-auth.md)）**：初始化独立 Profile 浏览器，引导老板亲自完成 P0 账号登录与验证码并截图回读。
+5. **Stage 5 · 苹果级官网与域名上线（[apple-site.md](references/apple-site.md) + [domain-cloudflare.md](references/domain-cloudflare.md)）**：如 `need_website=true`，查可用域名、编辑 `site/site.config.mjs`、跑 `src/build.mjs` + `check-build.mjs` + `qa-playwright.mjs --screenshots`、引导 GitHub → Cloudflare Pages 与域名邮箱配置。
+6. **Stage 6 · 定制专属日常 SOP（[taskflow-decomposer.md](references/taskflow-decomposer.md)）**：把用户的 `primary_daily_workflow` 拆成 `workflows/<slug>.md`。
+7. **Stage 7 · 真实样例端到端闭环测试（[repair-loop.md](references/repair-loop.md)）**：拿用户 1 份真实小素材按 `demo_draft` 模式跑通全链路，运行 `gate-check.mjs --project "$PROJECT_DIR" --stage all` 退出码 `0` 后，把新经验沉淀到 `.opc/LESSONS.md`。
+
+## 绝对红线（贯穿全部日常与部署）
+
+- **不瞎编事实**：产品参数、认证、交期、价格必须来自 `COMPANY_TRUTH.md` 已核实条目；未知一律标 `[待核实]`。
+- **不遇错甩锅**：常规技术/构建/脚本/排版问题必须先走 L1 自愈循环（3–5 轮不同假设尝试），禁止碰报错就叫新手自己修。
+- **不越权外发**：测试阶段默认 `DEMO / DRAFT ONLY`；登录验证码、域名/采买付款、首次公开外发或群发真实客户邮件必须由老板亲自操作或明确授权。
+- **不存明文凭据**：严禁将密码、API Key、Token、Cookie 写入 Markdown、JSON、源码或 Git 仓库。

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Comprehensive automated self-test for byte-company repository.
+// Comprehensive automated self-test for solo-company repository.
 // Tests scaffolding across business modes & session counts, Apple site presets, static gates, and secret leak detection.
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
-const tmpBase = mkdtempSync(join(tmpdir(), 'byte-company-selftest-'))
+const tmpBase = mkdtempSync(join(tmpdir(), 'solo-company-selftest-'))
 
 const TEST_PROFILES = [
   {
@@ -90,6 +90,28 @@ function runNode(scriptRel, args = []) {
 }
 
 try {
+  // 0) Verify single-entry skill layout (like /byte-do)
+  const skillEntries = readdirSync(join(REPO_ROOT, 'skills')).filter(n => !n.startsWith('.'))
+  if (skillEntries.length !== 1 || skillEntries[0] !== 'solo-company') {
+    throw new Error(`Expected single skill dir ['solo-company'], found: ${JSON.stringify(skillEntries)}`)
+  }
+  const expectedRefs = [
+    'questionnaire.md',
+    'team-deploy.md',
+    'browser-auth.md',
+    'apple-site.md',
+    'domain-cloudflare.md',
+    'taskflow-decomposer.md',
+    'repair-loop.md'
+  ]
+  for (const ref of expectedRefs) {
+    const refPath = join(REPO_ROOT, 'skills/solo-company/references', ref)
+    if (!existsSync(refPath) || statSync(refPath).size === 0) {
+      throw new Error(`Missing or empty single-entry reference: ${ref}`)
+    }
+  }
+  console.log('[PASS] single-entry /solo-company skill + 7 references structure')
+
   // 1) Test domain checker in offline deterministic mode
   const domOut = runNode('scripts/domain-check.mjs', ['apexshield', '--hk', 'true', '--offline'])
   if (!domOut.includes('apexshield.hk') || !domOut.includes('HKDNR')) {

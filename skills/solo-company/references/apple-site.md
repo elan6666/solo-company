@@ -1,15 +1,6 @@
----
-name: byte-company-site
-description: 全方面苹果级独立站设计与一键工程落地经验包（源自真实外贸独立站实战抽象）：包含 6 大专业视觉与交互维度、3 套行业预设皮肤、零框架静态脚手架与 Playwright 多视口自动视觉 QA 门禁，确保弱模型也能稳定交付旗舰级官网。
-metadata:
-  origin: byte-company
-  version: "1.0.0"
-  primary_client: workbuddy
----
+# 苹果级独立站设计与工程经验包（`apple-site`）
 
-# Byte Company Site · 苹果级独立站设计与工程经验包
-
-本技能将经过真实外贸旗舰官网验证的**全方面 Apple-Aligned（苹果对齐）设计哲学、工程技术栈与自动视觉验收门禁**固化成确定性脚手架，解决“弱模型自由写前端必丑、必崩、必有移动端错位”的核心难题。
+本手册将经过真实外贸旗舰官网验证的**全方面 Apple-Aligned（苹果对齐）设计哲学、工程技术栈与自动视觉验收门禁**固化成确定性脚手架，解决“弱模型自由写前端必丑、必崩、必有移动端错位”的核心难题。
 
 ## 一、全方面借鉴苹果的 6 大专业设计维度（Design Grammar）
 
@@ -55,7 +46,7 @@ metadata:
 
 ## 二、弱模型一键建站标准步骤（严禁破坏底层布局）
 
-1. **确认站点目录**：阶段 3 脚手架已将通用苹果风模板复制到 `<项目目录>/site/`。若缺失，从 `$BC_ROOT/templates/apple-site-starter/` 完整复制过去。
+1. **确认站点目录**：阶段 3 脚手架已将通用苹果风模板复制到 `<项目目录>/site/`。若缺失，从 `$SOLO_ROOT/templates/apple-site-starter/` 完整复制过去。
 2. **只改数据与素材（核心防崩约束）**：
    - 仅编辑 `<项目目录>/site/site.config.mjs`：填入公司中英文名、选定的 `preset`、真实联系邮箱、多语言文案（每项用 `"EN|繁中|简中"` 或 `"EN|简中"` 管道分隔）、产品参数、交互卖点、应用场景、对比矩阵和 FAQ。
    - 所有文案与指标必须来自 `<项目目录>/COMPANY_TRUTH.md` 已核实事实，严禁编造认证或虚假客户名称。
@@ -68,6 +59,6 @@ metadata:
    node tools/check-build.mjs
    node tools/qa-playwright.mjs
    ```
-   - 任意一步返回非 `0` 退出码，立刻进入 L1 自愈循环（看报错行或截图 → 修 `site.config.mjs` 或对应资源 → 重跑直到全部 `exit 0`）。
+   - 任意一步返回非 `0` 退出码，立刻进入 [L1 自愈循环](repair-loop.md)（看报错行或截图 → 修 `site.config.mjs` 或对应资源 → 重跑直到全部 `exit 0`）。
 4. **本地预览交付给老板审阅**：
-   - 运行 `node tools/preview.mjs` 启动本地预览（默认 `http://127.0.0.1:42759`），把桌面版与手机版截图（浅色 + 深色）展示给老板确认；老板确认满意后，转交 [`byte-company-domain`](../byte-company-domain/SKILL.md) 完成域名绑定与 Cloudflare Pages 线上发布。
+   - 运行 `node tools/preview.mjs` 启动本地预览（默认 `http://127.0.0.1:42759`），把桌面版与手机版截图（浅色 + 深色）展示给老板确认；老板确认满意后，转交 [域名与 Cloudflare 部署指南](domain-cloudflare.md) 完成域名绑定与线上发布。

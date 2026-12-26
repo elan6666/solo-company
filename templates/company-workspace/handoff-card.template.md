@@ -29,5 +29,5 @@ created_at: "YYYY-MM-DD HH:MM"
 
 ## 3. 总控独立验收（由 lead 独立复查后填写）
 - **独立复核结果**：`PASS` / `REJECT（附退回原因）`
-- **已更新台账**：`STATE.md` / `ledgers/*.md` / `.byte-os/LESSONS.md`
+- **已更新台账**：`STATE.md` / `ledgers/*.md` / `.opc/LESSONS.md`
 - **下一步动作**：

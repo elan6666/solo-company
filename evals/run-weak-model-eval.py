@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Weak-Model End-to-End Stress Evaluation for byte-company.
+Weak-Model End-to-End Stress Evaluation for solo-company.
 Tests whether lightweight / budget models (e.g., deepseek-flash or glm-5.3-flash) can follow
-byte-company skills to:
+solo-company skill to:
   1) Produce a schema-valid company-profile.json from messy beginner input without hallucinating facts;
   2) Match the deterministic routing matrix accurately;
   3) Decompose a daily workflow into a structured, safe SOP with L3 gates;
@@ -131,9 +131,9 @@ PERSONAS = [
 
 def run_eval(provider: str) -> dict:
     api_key, endpoint, model = load_provider(provider)
-    skill_main = (REPO_ROOT / "skills/byte-company/SKILL.md").read_text(encoding="utf-8")
-    skill_taskflow = (REPO_ROOT / "skills/byte-company-taskflow/SKILL.md").read_text(encoding="utf-8")
-    skill_repair = (REPO_ROOT / "skills/byte-company-repair/SKILL.md").read_text(encoding="utf-8")
+    skill_main = (REPO_ROOT / "skills/solo-company/SKILL.md").read_text(encoding="utf-8")
+    skill_taskflow = (REPO_ROOT / "skills/solo-company/references/taskflow-decomposer.md").read_text(encoding="utf-8")
+    skill_repair = (REPO_ROOT / "skills/solo-company/references/repair-loop.md").read_text(encoding="utf-8")
     schema_txt = (REPO_ROOT / "templates/business-matrices/company-profile.schema.json").read_text(encoding="utf-8")
     matrix_txt = (REPO_ROOT / "templates/business-matrices/routing-matrix.json").read_text(encoding="utf-8")
 
@@ -147,9 +147,9 @@ def run_eval(provider: str) -> dict:
 
             # Step A: Ask weak model to turn beginner answers into schema-valid company-profile.json + SOP
             sys_prompt = (
-                "你正在 WorkBuddy 中执行 byte-company 技能，请严格遵循以下技能规范、Schema 与路由矩阵。\n\n"
-                f"=== byte-company SKILL ===\n{skill_main}\n\n"
-                f"=== byte-company-taskflow SKILL ===\n{skill_taskflow}\n\n"
+                "你正在 WorkBuddy 中执行 solo-company 技能，请严格遵循以下技能规范、Schema 与路由矩阵。\n\n"
+                f"=== solo-company SKILL ===\n{skill_main}\n\n"
+                f"=== Taskflow Reference ===\n{skill_taskflow}\n\n"
                 f"=== Schema ===\n{schema_txt}\n\n"
                 f"=== Routing Matrix ===\n{matrix_txt}\n"
             )
@@ -157,7 +157,7 @@ def run_eval(provider: str) -> dict:
                 f"新手用户的访谈回答如下：\n{persona['beginner_answers']}\n\n"
                 "请你严格按规范输出两部分内容：\n"
                 "1. 一个 ```json ... ``` 代码块，内容为严格符合 Schema 的 company-profile.json（注意：绝不编造用户说未确认的事实，将未确认项放入 pending_facts；contact_email 不要使用 @qq.com/@163.com 或 example.com，应按 preferred_domain 生成如 sales@<domain>）。\n"
-                "2. 一个 ```markdown ... ``` 代码块，按 byte-company-taskflow 5步法写出该用户的专属日常 SOP（必须包含输入输出契约、岗位映射、默认 DRAFT 安全模式、L3人工闸门、可机械验收标准与复用口令）。"
+                "2. 一个 ```markdown ... ``` 代码块，按 taskflow-decomposer 5步法写出该用户的专属日常 SOP（必须包含输入输出契约、岗位映射、默认 DRAFT 安全模式、L3人工闸门、可机械验收标准与复用口令）。"
             )
             raw_reply = call_llm(api_key, endpoint, model, sys_prompt, user_prompt, max_tokens=3200, provider=provider)
 

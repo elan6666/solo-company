@@ -67,7 +67,7 @@
           "id": "lead",
           "title": "总控负责人",
           "owns": "对接老板、排优先级、拆任务单、通过 Byte Bridge/工作板派单、独立验收证据、维护 AGENTS.md 与 SOP 进化。",
-          "write_paths": ["AGENTS.md", "STATE.md", "COMPANY_TRUTH.md", "tasks/", "workflows/", ".byte-os/"]
+          "write_paths": ["AGENTS.md", "STATE.md", "COMPANY_TRUTH.md", "tasks/", "workflows/", ".opc/"]
         },
         {
           "id": "intel_sales",
@@ -152,7 +152,7 @@
           "id": "lead",
           "title": "总控负责人",
           "owns": "选品定款拍板、利润率门禁审核、跨岗调度、独立验收与复盘进化。",
-          "write_paths": ["AGENTS.md", "STATE.md", "COMPANY_TRUTH.md", "tasks/", "workflows/", ".byte-os/"]
+          "write_paths": ["AGENTS.md", "STATE.md", "COMPANY_TRUTH.md", "tasks/", "workflows/", ".opc/"]
         },
         {
           "id": "product_sourcing",
@@ -237,7 +237,7 @@
           "id": "lead",
           "title": "总控负责人",
           "owns": "统筹询盘优先级、派发任务、验收事实口径与内容质量、沉淀行业 SOP。",
-          "write_paths": ["AGENTS.md", "STATE.md", "COMPANY_TRUTH.md", "tasks/", "workflows/", ".byte-os/"]
+          "write_paths": ["AGENTS.md", "STATE.md", "COMPANY_TRUTH.md", "tasks/", "workflows/", ".opc/"]
         },
         {
           "id": "market_leads",
@@ -322,7 +322,7 @@
           "id": "lead",
           "title": "总控负责人",
           "owns": "选题拍板、内容质量把关、任务调度、数据复盘与 SOP 迭代。",
-          "write_paths": ["AGENTS.md", "STATE.md", "COMPANY_TRUTH.md", "tasks/", "workflows/", ".byte-os/"]
+          "write_paths": ["AGENTS.md", "STATE.md", "COMPANY_TRUTH.md", "tasks/", "workflows/", ".opc/"]
         },
         {
           "id": "topic_radar",

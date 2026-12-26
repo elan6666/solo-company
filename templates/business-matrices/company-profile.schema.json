@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Byte Company Profile Schema",
+  "title": "Solo Company Profile Schema",
   "description": "Structured questionnaire output produced in Stage 1-2 and consumed by scripts/scaffold-company.mjs.",
   "type": "object",
   "required": [

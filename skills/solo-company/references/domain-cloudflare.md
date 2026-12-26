@@ -1,22 +1,13 @@
----
-name: byte-company-domain
-description: 品牌起名、候选域名在线可用性批量查重（RDAP/DNS）、注册商推荐（HKDNR / Cloudflare Registrar / GoDaddy / Porkbun）、GitHub Actions → Cloudflare Pages 一键自动上线，以及高进箱率企业域名邮箱（SPF/DKIM/DMARC）配置指南。
-metadata:
-  origin: byte-company
-  version: "1.0.0"
-  primary_client: workbuddy
----
+# 域名选型、Cloudflare 自动部署与企业邮箱（`domain-cloudflare`）
 
-# Byte Company Domain · 域名选型、Cloudflare 自动部署与企业邮箱
-
-本技能帮助新手把本地建好的苹果级独立站真正发布到全球可访问的正式域名，并配齐专业企业邮箱，彻底避开域名溢价、DNS 解析配错和开发信全进垃圾箱三大坑。
+本手册帮助新手把本地建好的苹果级独立站真正发布到全球可访问的正式域名，并配齐专业企业邮箱，彻底避开域名溢价、DNS 解析配错和开发信全进垃圾箱三大坑。
 
 ## 1. 品牌起名与域名可用性实测查重
 
-拿到老板想要的品牌名或关键词后，**不要瞎猜哪个域名没被注册**，直接运行内置查重脚本（基于真实 RDAP + DNS 查询）：
+拿到老板想要的品牌名或关键词后，**不要瞎猜哪个域名没被注册**，直接运行内置查重脚本（基于真实 DNS + HKIRC whois + RDAP 查询）：
 
 ```bash
-node "$BC_ROOT/scripts/domain-check.mjs" "<品牌英文词或slug>" --hk <true|false>
+node "$SOLO_ROOT/scripts/domain-check.mjs" "<品牌英文词或slug>" --hk <true|false>
 ```
 
 挑选原则：

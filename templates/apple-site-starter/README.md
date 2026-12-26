@@ -1,4 +1,4 @@
-# Apple-Grade Static Site Starter (`byte-company`)
+# Apple-Grade Static Site Starter (`solo-company`)
 
 零外部框架依赖的苹果级多语言静态官网脚手架（抽象自真实外贸旗舰项目）。
 

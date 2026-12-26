@@ -74,7 +74,7 @@ function main() {
 
   // Stage 3: Team & workspace structure
   if (need('stage3') || need('stage5') || need('stage6') || need('stage7')) {
-    for (const rel of ['AGENTS.md', 'COMPANY_TRUTH.md', 'STATE.md', 'ONBOARDING.md', 'ledgers/leads.md', 'ledgers/content-ledger.md', '.byte-os/LESSONS.md', '.byte-os/repair-log.json']) {
+    for (const rel of ['AGENTS.md', 'COMPANY_TRUTH.md', 'STATE.md', 'ONBOARDING.md', 'ledgers/leads.md', 'ledgers/content-ledger.md', '.opc/LESSONS.md', '.opc/repair-log.json']) {
       if (!existsSync(join(projectDir, rel))) issues.push(`[stage3] Missing required workspace file: ${rel}`)
     }
     const rolesDir = join(projectDir, 'roles')
@@ -109,7 +109,7 @@ function main() {
     const wfDir = join(projectDir, 'workflows')
     const wfFiles = existsSync(wfDir) ? readdirSync(wfDir).filter(f => f.endsWith('.md') || f.endsWith('.yaml')) : []
     if (wfFiles.length === 0) {
-      issues.push('[stage6] No decomposed daily workflow SOP found in workflows/ (run byte-company-taskflow)')
+      issues.push('[stage6] No decomposed daily workflow SOP found in workflows/ (use /solo-company taskflow decomposer)')
     }
   }
 

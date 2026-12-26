@@ -1,8 +1,8 @@
 {
-  "name": "byte-company",
-  "version": "1.0.0",
+  "name": "solo-company",
+  "version": "2.0.0",
   "private": true,
-  "description": "One-command deployment kit for beginners to bootstrap a multi-session AI one-person company (WorkBuddy-first, powered by Byte Skills, Apple-grade static site starter, Cloudflare deployment, and autonomous repair loop).",
+  "description": "Standalone one-person company deployment kit (WorkBuddy-first, natural-language /solo-company entry, Apple-grade static site starter, Cloudflare launch, and autonomous repair loop; optionally calls external byte-skills as workflow engine).",
   "type": "module",
   "scripts": {
     "test": "node scripts/selftest.mjs",

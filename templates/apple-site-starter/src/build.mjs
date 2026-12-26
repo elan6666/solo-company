@@ -452,7 +452,7 @@ const cssHash = createHash('sha256').update(readFileSync('desk/screen.css')).dig
 const jsHash = createHash('sha256').update(readFileSync('desk/client.js')).digest('hex').slice(0, 10)
 const base = config.brand.domain.replace(/\/+$/, '') + '/'
 
-const prePaintScript = `<script>(()=>{try{var q=new URLSearchParams(location.search),t=q.get('theme')||localStorage.getItem('bc-site-appearance')||'auto';var h=new Date().getHours();document.documentElement.dataset.theme=t==='light'||t==='dark'?t:(h>=7&&h<19?'light':'dark');}catch(e){}})();</script>`
+const prePaintScript = `<script>(()=>{try{var q=new URLSearchParams(location.search),t=q.get('theme')||localStorage.getItem('opc-site-appearance')||'auto';var h=new Date().getHours();document.documentElement.dataset.theme=t==='light'||t==='dark'?t:(h>=7&&h<19?'light':'dark');}catch(e){}})();</script>`
 
 for (const [page, render] of Object.entries(RENDERERS)) {
   const [tEn, tHk, tCn] = words(PAGE_TITLES[page])

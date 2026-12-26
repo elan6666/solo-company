@@ -1,34 +1,25 @@
----
-name: byte-company-team
-description: 部署一人公司跨对话协作体系（WorkBuddy 优先）：自动集成 byte-skills（byte-bridge / byte-team / byte-workflow / byte-evolve），创建 1 总控 + N 员工的岗位手册、写域隔离与交接回执；当原生桥接未就绪时自动降级为同目录任务单双模协作。
-metadata:
-  origin: byte-company
-  version: "1.0.0"
-  primary_client: workbuddy
----
+# 多会话跨对话协作部署（`team-deploy`）
 
-# Byte Company Team · 多会话跨对话协作部署
+本手册负责把单人单窗口的 AI 升级成**职责清晰、写域隔离、证据可验收的一人公司团队**。本项目与 Byte 彼此独立，跨会话协作层选择性**调用外部 [`byte-skills`](https://github.com/elan6666/byte-skills) 作为多 Agent 工作流引擎**；未安装时则自动使用 WorkBuddy 共享目录双模协作。
 
-本技能负责把单人单窗口的 AI 升级成**职责清晰、写域隔离、证据可验收的一人公司团队**，直接复用 [`byte-skills`](https://github.com/elan6666/byte-skills) 作为多 Agent 协作内核，并针对 **WorkBuddy** 新手做了零门槛封装。
-
-## 1. 先检查并安装 `byte-skills`（如缺失）
+## 1. 检查或安装外部工作流引擎 `byte-skills`（可选）
 
 1. 检查 `~/.workbuddy/skills/byte-bridge` 或 `~/.agents/skills/byte-bridge` 是否已存在。
-2. 如未安装，优先引导或执行安装：
+2. 如希望启用原生跨会话工作流派单，可安装外部依赖 `byte-skills`：
    ```bash
-   # 如果使用 byte-company 的 install.sh，带上 --with-byte 会一并装好 byte-skills
+   # 如果使用 solo-company 的 install.sh，带上 --with-byte 会一并装好外部 byte-skills
    # 单独补充安装：
    git clone https://github.com/elan6666/byte-skills.git ~/.byte-skills-src
    cd ~/.byte-skills-src && ./install.sh --target ~/.workbuddy/skills --target ~/.agents/skills --bridge
    ```
-3. 如果本机 Node 版本低于 24.15 或缺少网络导致 `byte-bridge` 暂不可用，**不要卡死阻塞新手**，按下方「模式 B：WorkBuddy 文件降级双模」继续推进，并在 `STATE.md` 记录当前协作模式。
+3. 如果暂未安装 `byte-skills`（或本机 Node 版本低于 24.15 / 网络受限），**不要卡死阻塞新手**，直接走下方「模式 B：WorkBuddy 共享目录双模」，并在 `STATE.md` 记录当前协作模式。
 
 ## 2. 一键生成多岗位工作区
 
 确保已有 `company-profile.json` 后，调用确定性脚手架脚本生成全套协作文件（不要让弱模型手敲 10 份零散文档）：
 
 ```bash
-node "$BC_ROOT/scripts/scaffold-company.mjs" --profile "<项目目录>/company-profile.json" --target "<项目目录>"
+node "$SOLO_ROOT/scripts/scaffold-company.mjs" --profile "<项目目录>/company-profile.json" --target "<项目目录>"
 ```
 
 脚本会自动创建：

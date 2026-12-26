@@ -1,7 +1,8 @@
-# Byte Company · 新手一键部署 AI 一人公司套件
+# Solo Company · 新手一键部署 AI 一人公司套件
 
-> **主打 WorkBuddy，同时兼容 Codex / Claude Code / Antigravity 等支持 `SKILL.md` 的 Agent 客户端。**
-> 核心理念：**强模型预先做好“轨道、审美模具与代码门禁” → 即使是免费/轻量级模型，也能带零基础新手从零搭起一套可稳定运转的多会话一人公司。**
+> **独立项目 · 类似 `/byte-do` 的单一自然语言入口 `/solo-company`**，主打 **WorkBuddy**，同时兼容 Codex / Claude Code / Antigravity 等支持 `SKILL.md` 的 Agent 客户端。
+> 定位清晰：**`solo-company` 本身是独立的一人公司部署与经营套件；跨对话协作与工作流调度层选择性调用外部项目 [`byte-skills`](https://github.com/elan6666/byte-skills) 作为底层引擎。**
+> 核心理念：**强模型预先做好“轨道、审美模具与代码门禁” → 即使是轻量级模型，也能听懂你一句自然语言，带零基础新手从零搭起一套可稳定运转的多会话一人公司。**
 
 ---
 
@@ -13,7 +14,7 @@
 3. **单会话上下文很快爆掉**，既要做产品调研、又要写博客、又要改网站和发社媒，全糊在一起；
 4. **不懂域名、Cloudflare、企业邮箱和浏览器登录态隔离**，光基础环境就把人劝退。
 
-`byte-company` 把真实跑通的外贸旗舰独立站（Apple-Aligned 设计系统 + HKDNR/Cloudflare 部署）、[`byte-skills`](https://github.com/elan6666/byte-skills) 多会话协作体系、固定独立浏览器托管与防甩锅自愈循环全部封装成**开箱即用的 Skills + 零框架脚手架 + 确定性校验脚本**。
+`solo-company` 把真实跑通的外贸旗舰独立站（Apple-Aligned 设计系统 + HKDNR/Cloudflare 部署）、固定独立浏览器托管、防甩锅自愈循环与可插拔跨会话工作流（调用外部 [`byte-skills`](https://github.com/elan6666/byte-skills) 或 WorkBuddy 共享目录双模）全部封装成**单一自然语言入口 + 零框架脚手架 + 确定性校验脚本**。
 
 ---
 
@@ -24,21 +25,27 @@
 需要 Git、Python 3 和 Node.js 22+：
 
 ```bash
-git clone https://github.com/elan6666/byte-company.git
-cd byte-company
+git clone https://github.com/elan6666/solo-company.git
+cd solo-company
 ./install.sh --with-byte
 ```
 
-> 默认自动安装到 **WorkBuddy (`~/.workbuddy/skills`)** 和通用 **`~/.agents/skills`**，并附带同步安装跨对话协作内核 `byte-skills`。
+> 默认自动安装到 **WorkBuddy (`~/.workbuddy/skills/solo-company`)** 和通用 **`~/.agents/skills/solo-company`**；带上 `--with-byte` 可一并安装外部跨对话工作流依赖 `byte-skills`（不带也可用 WorkBuddy 共享目录双模独立运行）。
 
-### 2. 把这句「一键启动提示词」发给你的 WorkBuddy
+### 2. 用一句自然语言直接召唤 `/solo-company`
 
-在 WorkBuddy 新建对话，输入框输入 `/byte-company`（WorkBuddy 原生支持 `/调用技能与指令`），把下面整段发出去：
+在 WorkBuddy 新建对话，只需输入 `/solo-company` 再用大白话说明你想干什么（无需记忆任何子命令或技能名称，内部按意图自动路由）：
 
+- **从零搭整套一人公司（一键启动词）**：
 ```text
-/byte-company 帮我从零定制并部署我的一人公司。
+/solo-company 帮我从零定制并部署我的一人公司。
 请按 7 阶段流程一步步带我做：先问我核心问题做商业诊断，自动帮我在 WorkBuddy 下创建项目目录并在里面完成全部构建，再帮我部署多会话协作、固定浏览器账号登录、苹果风独立站与域名部署，最后把我的日常工作拆成可执行流程并拿真实样例跑通验收。遇到常规技术报错请按防甩锅自愈循环自己先修，只有涉及登录验证码、付款或对外公开发布时再叫我。
 ```
+- **日常高频自然语言口令**：
+  - `/solo-company 帮我查一下品牌名有哪些 .hk 或 .com 域名能注册，推荐注册商和 Cloudflare 部署方案`
+  - `/solo-company 帮我用苹果风脚手架做一个三语外贸官网并跑完视觉检查`
+  - `/solo-company 把我每天“客户微信提问 → 脱敏写英文博客 → 发 LinkedIn 草稿”做成可复用 SOP`
+  - `/solo-company 体检一下` / `/solo-company 今天干什么`
 
 ---
 
@@ -54,17 +61,19 @@ flowchart LR
     S6 --> S7["7. 真实样例压测<br/>防甩锅循环+硬门禁"]
 ```
 
-### 包含的 7 个可组合技能 (`skills/`)
+### 单一入口 + 7 份按需参考手册 (`skills/solo-company/`)
 
-| Skill | 职责 | 解决什么痛点 |
+只有一个暴露给用户的入口 [`solo-company`](skills/solo-company/SKILL.md)，底层 7 份手册由 Agent 按自然语言意图按需加载（不爆上下文）：
+
+| 模块 / 参考手册 | 职责 | 解决什么痛点 |
 | --- | --- | --- |
-| [`byte-company`](skills/byte-company/SKILL.md) | 总控入口与 7 阶段状态机 | 分 2 轮大白话问卷 + 查固定路由矩阵输出定制蓝图（外贸 B2B / 跨境 B2C / 国内批发 / 国内零售） |
-| [`byte-company-team`](skills/byte-company-team/SKILL.md) | 跨对话多会话协作部署 | 集成 `byte-skills`（默认 4 会话：1 总控 + 3 员工），支持原生 Byte Bridge 与 WorkBuddy 共享目录双模降级 |
-| [`byte-company-browser`](skills/byte-company-browser/SKILL.md) | 固定独立浏览器与账号托管 | 独立 Chrome Profile 隔离日常浏览器，分批登录打卡 + 视觉截图验收 + 密码绝不落盘 |
-| [`byte-company-site`](skills/byte-company-site/SKILL.md) | 全方面苹果级独立站经验包 | 6 大 Apple-Aligned 设计维度 + 3 套行业皮肤 + 零框架 Node SSG + Playwright 多视口视觉 QA |
-| [`byte-company-domain`](skills/byte-company-domain/SKILL.md) | 域名查重、CF 部署与企业邮箱 | RDAP/DNS 实时查域名、HKDNR（`.hk`）/Cloudflare Registrar（`.com`）/GoDaddy 选型、CF Pages CI 与 SPF/DKIM/DMARC |
-| [`byte-company-taskflow`](skills/byte-company-taskflow/SKILL.md) | 通用任务拆解器（Meta-Skill） | 不写死业务，把“客户对话→博客→社媒”“实拍图→改图→上架”等任意日常活拆成带闸门的可复用 SOP |
-| [`byte-company-repair`](skills/byte-company-repair/SKILL.md) | 防甩锅自愈循环与端到端压测 | L1 常规报错内部自愈（3–5 轮预算）、L2 优雅降级、仅 L3 硬人类边界暂停 + `gate-check.mjs` 退出码卡关 |
+| [`SKILL.md`](skills/solo-company/SKILL.md) + [`questionnaire.md`](skills/solo-company/references/questionnaire.md) | 唯一入口、意图路由与分轮访谈 | 2 轮大白话问卷 + 查固定路由矩阵输出定制蓝图（外贸 B2B / 跨境 B2C / 国内批发 / 国内零售） |
+| [`team-deploy.md`](skills/solo-company/references/team-deploy.md) | 跨对话多会话协作部署 | 调用外部 `byte-skills` 工作流（默认 4 会话：1 总控 + 3 员工），支持原生 Byte Bridge 与 WorkBuddy 共享目录双模降级 |
+| [`browser-auth.md`](skills/solo-company/references/browser-auth.md) | 固定独立浏览器与账号托管 | 独立 Chrome Profile 隔离日常浏览器，分批登录打卡 + 视觉截图验收 + 密码绝不落盘 |
+| [`apple-site.md`](skills/solo-company/references/apple-site.md) | 全方面苹果级独立站经验包 | 6 大 Apple-Aligned 设计维度 + 3 套行业皮肤 + 零框架 Node SSG + Playwright 多视口视觉 QA |
+| [`domain-cloudflare.md`](skills/solo-company/references/domain-cloudflare.md) | 域名查重、CF 部署与企业邮箱 | DNS + HKIRC `.hk` whois + RDAP 查域名、HKDNR/CF/GoDaddy 选型、CF Pages CI 与 SPF/DKIM/DMARC |
+| [`taskflow-decomposer.md`](skills/solo-company/references/taskflow-decomposer.md) | 通用任务拆解器（Meta-Skill） | 不写死业务，把“客户对话→博客→社媒”“实拍图→改图→上架”等任意日常活拆成带闸门的可复用 SOP |
+| [`repair-loop.md`](skills/solo-company/references/repair-loop.md) | 防甩锅自愈循环与端到端压测 | L1 常规报错内部自愈（3–5 轮预算）、L2 优雅降级、仅 L3 硬人类边界暂停 + `gate-check.mjs` 退出码卡关 |
 
 ---
 
@@ -87,9 +96,10 @@ flowchart LR
 ## 仓库目录与常用工具命令
 
 ```text
-byte-company/
-├── install.sh                       # WorkBuddy 优先的一键安装器（支持 --with-byte / --check）
-├── skills/                          # 7 个标准 SKILL.md 技能包
+solo-company/
+├── install.sh                       # WorkBuddy 优先的一键安装器（可选 --with-byte 拉取外部工作流）
+├── skills/
+│   └── solo-company/                # 唯一自然语言入口 SKILL.md + references/ (7份按需手册)
 ├── templates/
 │   ├── business-matrices/           # 四象限渠道/岗位路由矩阵 + company-profile Schema
 │   ├── company-workspace/           # 防甩锅协议、交接卡模板与示例画像
@@ -124,7 +134,7 @@ node scripts/gate-check.mjs --project /tmp/demo-opc --stage stage5
 
 ---
 
-## 关联项目与许可
+## 外部工作流依赖与许可
 
-- 跨对话协作内核：[elan6666/byte-skills](https://github.com/elan6666/byte-skills)
+- 跨对话协作与工作流引擎（可选调用）：[elan6666/byte-skills](https://github.com/elan6666/byte-skills)（独立仓库，按需集成）
 - 开源协议：[MIT](LICENSE)
