@@ -79,17 +79,14 @@ flowchart LR
 
 ## 全方面「苹果级独立站」为什么弱模型也能一次做好？
 
-脚手架位于 [`templates/apple-site-starter/`](templates/apple-site-starter/)，脱敏抽离自真实外贸旗舰官网：
+脚手架位于 [`templates/apple-site-starter/`](templates/apple-site-starter/)，全面脱敏抽离自真实外贸旗舰官网：
 
-1. **只改数据，不碰布局骨架**：弱模型只需编辑 `site.config.mjs`，通过 `preset` 一键切换 3 套预设皮肤：
-   - `industrial-precision`（工业科技 / 建材 / 机械外贸：玄武黑/冷白 + 翡翠青）
-   - `consumer-studio`（消费电子 / 家居 / 跨境品牌：纯白/曜石黑 + 经典钴蓝）
-   - `atelier-editorial`（轻奢 / 服装 / 工艺设计：暖米白/深炭灰 + 琥珀香槟）
-2. **6 大专业设计维度开箱内置**：昼夜自适应切换（07:00 浅 / 19:00 深）、中英繁光学排版与负字距紧排、52px 毛玻璃顶栏 + 粘性二级 Local Nav、Keynote 居中 Hero 与交互式产品拆解台、横向场景画廊、多型号规格对比矩阵与手风琴 FAQ。
+1. **排版与动效全面锁定，Agent 只做配置微调**：全站 7 个内容页 + `404.html` 的排版栅格、52px 磨砂顶栏 Flyout 导航、站内三语搜索弹窗、`IntersectionObserver` 渐显、视差缩放与 `compare.html` 交互换列已全部固化在 `desk/screen.css`、`desk/client.js` 与 `src/build.mjs`。用户的 Agent **无需手写任何 CSS/JS 动效**，只需修改 `site.config.mjs`（支持 `preset` 三套皮肤 + `themeOverrides` 主色微调、`shortNameZh` 小屏短名）并往 `assets/photos/` 放实拍图。
+2. **6 大专业设计维度开箱内置**：昼夜自适应切换（07:00 浅 / 19:00 深 + `.day-pair` 图组）、中英繁光学排版与负字距紧排、全宽视觉视差 Billboard、2×2 双联大图网格、Keynote 居中 Hero 与交互式产品拆解台、横向场景画廊、交互对比矩阵、Support 支援页与手风琴 FAQ。
 3. **零外部框架依赖 + Cloudflare Pages 免费上线**：纯 Node.js 生成独立静态 HTML/CSS/JS + 内容哈希缓存 + `sitemap.xml`，推送 GitHub 自动通过 `.github/workflows/pages.yml` 部署到全球 CDN。
 4. **双道硬验收门禁**：
-   - `node tools/check-build.mjs`：拦截重复 ID、断链、多语言数量不齐、以及 `TODO / Lorem ipsum / undefined / @qq.com` 等脏内容；
-   - `node tools/qa-playwright.mjs --screenshots`：在桌面 `1440×900`、平板 `820×1180`、手机 `390×844` / `320×667`、浅深色与中英文下真实渲染检查水平溢出、裂图与交互。
+   - `node tools/check-build.mjs`：拦截重复 ID、断链、多语言数量不齐、脱敏残留，以及 `TODO / Lorem ipsum / undefined / @qq.com` 等脏内容；
+   - `node tools/qa-playwright.mjs --screenshots`：在桌面 `1440×900`、平板 `820×1180`、手机 `390×844` / `320×667`、浅深色与中英文下真实渲染检查 11 组视口与 6 项实时交互（Flyout/搜索/昼夜/语言/Tab/Compare换列），验证 0 溢出、0 裂图、0 告警。
 
 ---
 

@@ -27,7 +27,7 @@ echo "SOLO_ROOT=$SOLO_ROOT"
 | “帮我从零搭一人公司 / 做外贸/内销/批发” | [访谈问卷](references/questionnaire.md) + 下方 7 阶段流程 | 分 2 轮提问 → 查 `routing-matrix.json` → `workbuddy-project.mjs` + `scaffold-company.mjs` |
 | “帮我建多会话协作 / 设 4 个员工 / 怎么派单” | [多会话协作部署](references/team-deploy.md) | 按需调用外部 `byte-skills`（或 WorkBuddy 共享目录双模）并生成 `roles/` 与 `ONBOARDING.md` |
 | “帮我准备固定浏览器 / 要登哪些账号” | [固定浏览器与账号托管](references/browser-auth.md) | 跑 `browser-init.mjs` → 按蓝图出 P0→P1 登录打卡表 → 人工登录后截图核验 |
-| “帮我做一个苹果风官网 / 改产品内容 / 换皮肤” | [苹果级独立站设计包](references/apple-site.md) | 只改 `site/site.config.mjs`（禁改栅格 CSS）→ `build.mjs` → `check-build.mjs` → `qa-playwright.mjs` |
+| “帮我做一个苹果风官网 / 改产品内容 / 换皮肤” | [苹果级独立站设计包](references/apple-site.md) | 只改 `site/site.config.mjs`（数据+`preset`/`themeOverrides`）和 `site/assets/photos/`，严禁改动排版动效源码 → `build.mjs` → `check-build.mjs` → `qa-playwright.mjs` |
 | “帮我取名查域名 / 配 Cloudflare / 搞企业邮箱” | [域名、CF 与邮箱](references/domain-cloudflare.md) | 跑 `domain-check.mjs` → HKDNR/CF/GoDaddy 推荐 → Cloudflare Pages CI + SPF/DKIM/DMARC |
 | “把【某种日常工作】做成自动流程 / 发博客/上架/找客户” | [通用任务拆解器](references/taskflow-decomposer.md) | 用 5 步通用拆解公式动态生成 `workflows/<slug>.md`（默认草稿模式 + 机械验收） |
 | “跑个真实样例测试 / 刚才报错了怎么办” | [防甩锅自愈循环](references/repair-loop.md) | 先判 L1/L2/L3，L1 内部修 3–5 轮重跑，最后用 `gate-check.mjs --stage all` 验收 |

@@ -28,13 +28,20 @@ export function attr(str, type = 'aria-label') {
 }
 
 const ICONS = {
+  arrow: 'M4 12h16m-7-7 7 7-7 7',
   right: 'm9 5 7 7-7 7',
   back: 'm15 5-7 7 7 7',
   down: 'm5 9 7 7 7-7',
+  search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
   globe: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM16 12a4 9 0 1 1-8 0 4 9 0 0 1 8 0ZM3 12h18',
   appearance: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  close: 'm5 5 14 14M5 19 19 5',
+  sun: 'M12 7a5 5 0 1 0 .01 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l-2-2',
+  moon: 'M20 15a9 9 0 0 1-11-12 9 9 0 1 0 11 12Z',
+  design: 'm3 21 8-15h2l8 15M12 3V1m0 6a2 2 0 1 1 .1 0M4 14q8 5 16 0M12 14v5',
+  site: 'M3 15a9 9 0 0 1 6-9M15 6a9 9 0 0 1 6 9v2M9 13 8.5 5Q12 3 15.5 5L15 13M3 15v2l-1 1v1q10 3 20 0v-1l-1-1',
+  supply: 'm2 7 10-5 10 5-10 5Zm0 5 10 5 10-5M2 17l10 5 10-5',
   mail: 'M3 5h18v14H3ZM3 6l9 7 9-7',
-  check: 'M3 12l6 6L21 5',
   copy: 'M9 9h10v10H9ZM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1'
 }
 
@@ -45,44 +52,59 @@ export function icon(name) {
   return `<svg aria-hidden="true" class="glyph glyph-${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/>${extra}</svg>`
 }
 
+export const link = (url, label, cls = 'text-link') =>
+  `<a class="${cls}" href="${esc(url)}">${tx(label)}${cls === 'text-link' ? icon('right') : ''}</a>`
+
 export const cta = (url, label, primary = true) =>
   `<a class="btn ${primary ? 'btn-primary' : 'btn-ghost'}" href="${esc(url)}">${tx(label)}</a>`
 
+export const closer = () =>
+  `<button type="button" data-close class="close-button" ${attr('Close|關閉|关闭')}>${icon('close')}</button>`
+
 export function brandWordmark(brand) {
-  const title = `${brand.nameEn}|${brand.nameHk || brand.nameZh}|${brand.nameZh || brand.nameEn}`
+  const shortEn = brand.shortNameEn || brand.nameEn
+  const shortHk = brand.shortNameHk || brand.shortNameZh || brand.nameHk || brand.nameZh || shortEn
+  const shortCn = brand.shortNameZh || brand.nameZh || shortEn
+  const title = `${shortEn}|${shortHk}|${shortCn}`
   return `<a class="wordmark" href="index.html">
   <span class="brand-dot" aria-hidden="true"></span>
-  ${tx(title, 'brand-label')}
+  ${tx(title)}
 </a>`
 }
 
+export function localNav(title, items, action = 'contact.html', ask = 'Email Our Team|電郵聯絡我們|邮件联系我们') {
+  return `<nav class="local-nav" ${attr(title)}>
+  <div class="local-inner">
+    ${link('#top', title, 'local-title')}
+    <button type="button" id="local-toggle" aria-expanded="false" aria-controls="local-links" ${attr('Page menu|本頁導覽|本页导航')}>${icon('down')}</button>
+    <div id="local-links">${items.map(([url, label]) => link(url, label, 'local-anchor')).join('\n')}</div>
+    ${cta(action, ask, true)}
+  </div>
+</nav>`
+}
+
 export function discussionBand(brand) {
-  return `<section class="discussion">
-  <div class="shell discussion-inner">
+  return `<section class="discussion" data-reveal>
+  <div class="shell">
     ${h(2, 'Discuss your project directly.|直接溝通您的項目需求。|直接沟通您的项目需求。')}
-    ${p('Share your drawings, target quantities, or delivery schedule by email for an engineering-verified response.|歡迎透過電郵提供圖紙、數量或交期需求，獲取工程級精準回覆。|欢迎通过邮件提供图纸、数量或交期需求，获取工程级精准回复。', 'discussion-copy')}
+    ${p(`Email ${brand.email} with your requirements, quantities, or sample destination for a direct technical response.|歡迎發送電郵至 ${brand.email}，說明規格需求、數量或寄樣地址，獲取工程級直接回覆。|欢迎发送邮件至 ${brand.email}，说明规格需求、数量或寄样地址，获取工程级直接回复。`)}
     <div class="cta-row">
-      ${cta('contact.html', 'Email Our Team|電郵聯絡我們|邮件联系我们', true)}
-      ${cta('compare.html', 'Compare Models|對比型號參數|对比型号参数', false)}
+      ${cta('contact.html', 'Compose Email Brief|填寫郵件查詢|填写邮件咨询', true)}
+      ${cta('compare.html', 'Compare Systems|對比產品系列|对比产品系列', false)}
     </div>
   </div>
 </section>`
 }
 
 export function faqSection(faqs) {
-  return `<section class="block shell faq" id="faq">
-  <div class="section-head">
-    ${p('Questions & Answers|常見問題|常见问题', 'eyebrow')}
-    ${h(2, 'Clear answers before you order.|下單前您需要了解的關鍵細節。|下单前您需要了解的关键细节。')}
+  return `<section class="shell faq block" id="faq">
+  <div>
+    ${p('Common Questions|常見問題|常见问题', 'overline')}
+    ${h(2, 'Clear answers before you order.|下單前您需要了解的細節。|下单前您需要了解的细节。')}
   </div>
-  <div class="faq-list">
+  <div>
     ${faqs
-      .map(
-        ([q, a]) => `<details class="faq-item">
-      <summary>${tx(q)}${icon('down')}</summary>
-      <div class="faq-body">${p(a)}</div>
-    </details>`
-      )
+      .map(([q, a]) => `<details><summary>${tx(q)}${icon('down')}</summary>${p(a)}</details>`)
       .join('\n')}
   </div>
 </section>`

@@ -136,6 +136,13 @@ try {
     writeFileSync(pFile, JSON.stringify(tc.profile, null, 2), 'utf8')
 
     runNode('scripts/scaffold-company.mjs', ['--profile', pFile, '--target', dir])
+    if (!existsSync(join(dir, 'site/support.html'))) {
+      throw new Error(`${tc.name} missing generated site/support.html flagship page`)
+    }
+    const genCfg = readFileSync(join(dir, 'site/site.config.mjs'), 'utf8')
+    if (!genCfg.includes('"shortNameZh"') || !genCfg.includes('"billboards"') || !genCfg.includes('"duets"')) {
+      throw new Error(`${tc.name} site.config.mjs missing flagship fields (shortNameZh/billboards/duets)`)
+    }
     runNode('scripts/gate-check.mjs', ['--project', dir, '--stage', 'stage3'])
     runNode('scripts/gate-check.mjs', ['--project', dir, '--stage', 'stage5'])
 

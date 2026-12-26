@@ -46,6 +46,8 @@ const CASES = [
   { page: 'products.html', w: 1440, h: 900, lang: 'en', theme: 'dark' },
   { page: 'compare.html', w: 390, h: 844, lang: 'zh-CN', theme: 'light' },
   { page: 'cases.html', w: 1440, h: 900, lang: 'en', theme: 'light' },
+  { page: 'support.html', w: 390, h: 844, lang: 'en', theme: 'dark' },
+  { page: 'about.html', w: 1440, h: 900, lang: 'zh-HK', theme: 'light' },
   { page: 'contact.html', w: 390, h: 844, lang: 'en', theme: 'dark' }
 ]
 
@@ -95,12 +97,12 @@ async function main() {
         const problems = []
         if (overflowX > 2) problems.push(`Horizontal overflow: +${overflowX}px`)
 
-        for (const el of document.querySelectorAll('h1, h2, .btn, .stage-card, .card')) {
-          if (el.closest('[hidden], .rail-track, .compare-wrap')) continue
+        for (const el of document.querySelectorAll('h1, h2, .btn, .stage-card, .card, .billboard, .duet, .wordmark')) {
+          if (el.closest('[hidden], .slide-track, .rail-track, .compare-wrap')) continue
           const r = el.getBoundingClientRect()
           if (r.width === 0 || r.height === 0) continue
           if (r.left < -2 || r.right > window.innerWidth + 2) {
-            problems.push(`Clipped element <${el.tagName}> (${Math.round(r.left)}..${Math.round(r.right)} > ${window.innerWidth})`)
+            problems.push(`Clipped element <${el.tagName}.${el.className}> (${Math.round(r.left)}..${Math.round(r.right)} > ${window.innerWidth})`)
           }
         }
         return {
@@ -125,29 +127,62 @@ async function main() {
     }
 
     // Functional interaction tests on desktop index
-    currentTag = 'interactions'
+    currentTag = 'interactions-index'
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(`${url}index.html?lang=en&theme=dark`, { waitUntil: 'networkidle' })
-    const secondTab = page.locator('.stage-tab').nth(1)
-    await secondTab.click()
-    const selected = await secondTab.getAttribute('aria-selected')
-    if (selected !== 'true') issues.push({ tag: currentTag, kind: 'stage-tab', detail: 'Second stage tab did not activate' })
 
-    await page.locator('[aria-controls="appearance-menu"]').click()
-    await page.locator('#appearance-menu button[data-appearance="light"]').click()
+    // 1. Flyout menu hover/click
+    await page.locator('.topic[data-topic="products"]').click()
+    const flyOpen = await page.locator('#fly-products').isVisible()
+    const mastExpanded = await page.locator('.masthead').evaluate(el => el.classList.contains('expanded'))
+    if (!flyOpen || !mastExpanded) issues.push({ tag: currentTag, kind: 'flyout', detail: `Flyout failed (visible=${flyOpen}, expanded=${mastExpanded})` })
+
+    // 2. Search modal + live filtering
+    await page.locator('.search-key[data-dialog="search"]').click()
+    const searchOpen = await page.locator('dialog#search').evaluate(el => el.open)
+    await page.locator('dialog#search input[type="search"]').fill('sample')
+    const resultCount = await page.locator('dialog#search .directory-results .result').count()
+    if (!searchOpen || resultCount < 1) issues.push({ tag: currentTag, kind: 'search', detail: `Search modal failed (open=${searchOpen}, results=${resultCount})` })
+    await page.locator('dialog#search [data-close]').click()
+
+    // 3. Stage tab activation
+    const secondTab = page.locator('.stage-tab').nth(1)
+    if (await secondTab.count()) {
+      await secondTab.click()
+      const selected = await secondTab.getAttribute('aria-selected')
+      if (selected !== 'true') issues.push({ tag: currentTag, kind: 'stage-tab', detail: 'Second stage tab did not activate' })
+    }
+
+    // 4. Appearance switch
+    await page.locator('.appearance-key[aria-controls="appearance"]').click()
+    await page.locator('#appearance button[data-appearance="light"]').click()
     const switchedTheme = await page.evaluate(() => document.documentElement.dataset.theme)
     if (switchedTheme !== 'light') issues.push({ tag: currentTag, kind: 'theme-switch', detail: `Expected light, got ${switchedTheme}` })
 
-    await page.locator('[aria-controls="lang-menu"]').click()
-    await page.locator('#lang-menu button[data-lang="zh-CN"]').click()
+    // 5. Language switch
+    await page.locator('.language-key[aria-controls="languages"]').click()
+    await page.locator('#languages button[data-lang="zh-CN"]').click()
     const switchedLang = await page.evaluate(() => document.documentElement.lang)
     if (switchedLang !== 'zh-CN') issues.push({ tag: currentTag, kind: 'lang-switch', detail: `Expected zh-CN, got ${switchedLang}` })
+
+    // 6. Compare column swapper
+    currentTag = 'interactions-compare'
+    await page.goto(`${url}compare.html?lang=en&theme=dark`, { waitUntil: 'networkidle' })
+    const firstColBefore = await page.locator('.comparison-columns .system-column').nth(0).getAttribute('data-compare')
+    const secondOptionVal = await page.locator('.comparison-columns .system-column').nth(0).locator('select option').nth(1).getAttribute('value')
+    if (firstColBefore && secondOptionVal && firstColBefore !== secondOptionVal) {
+      await page.locator('.comparison-columns .system-column').nth(0).locator('select').selectOption(secondOptionVal)
+      const firstColAfter = await page.locator('.comparison-columns .system-column').nth(0).getAttribute('data-compare')
+      if (firstColAfter !== secondOptionVal) {
+        issues.push({ tag: currentTag, kind: 'compare-swap', detail: `Expected column 0 swap to ${secondOptionVal}, got ${firstColAfter}` })
+      }
+    }
 
     if (saveScreens) {
       writeFileSync(join(reportDir, 'qa-report.json'), JSON.stringify({ results, issues }, null, 2))
     }
 
-    console.log(`Playwright QA verified ${CASES.length} viewport/theme/lang matrix cases + 3 live interactions.`)
+    console.log(`Playwright QA verified ${CASES.length} viewport/theme/lang matrix cases + 6 live interactions.`)
     if (issues.length) {
       console.error('PLAYWRIGHT QA FAILED:\n' + JSON.stringify(issues, null, 2))
       process.exitCode = 1

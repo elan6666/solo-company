@@ -4,13 +4,14 @@ import { fileURLToPath } from 'node:url'
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)))
 
-const EXPECTED = ['index.html', 'products.html', 'compare.html', 'cases.html', 'about.html', 'contact.html', '404.html']
+const EXPECTED = ['index.html', 'products.html', 'compare.html', 'cases.html', 'support.html', 'about.html', 'contact.html', '404.html']
 const FORBIDDEN_PATTERNS = [
   { re: /\bLorem ipsum\b/i, msg: 'Contains Lorem ipsum placeholder' },
   { re: /\bTODO\b|\bTBD\b|\bFIXME\b/, msg: 'Contains unfinished TODO/TBD marker' },
   { re: /\bundefined\b/, msg: 'Contains rendered "undefined"' },
   { re: /\b(?:ChatGPT|AI[- ]generated)\b/i, msg: 'Contains raw AI prompt leakage' },
-  { re: /@(?:qq\.com|163\.com|126\.com)\b/i, msg: 'Uses personal QQ/163 email on official site' }
+  { re: /@(?:qq\.com|163\.com|126\.com)\b/i, msg: 'Uses personal QQ/163 email on official site' },
+  { re: /baijian|佰建/i, msg: 'Contains sanitized reference brand string' }
 ]
 
 const allowExample = process.argv.includes('--allow-example')

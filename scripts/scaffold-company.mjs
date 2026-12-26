@@ -260,44 +260,78 @@ ${loginChecklist}
 `
 }
 
+function deriveShortZh(name) {
+  const cleaned = String(name || '')
+    .replace(/(?:有限责任公司|股份有限公司|有限公司|工作室|实业|實業|贸易|貿易|科技|建材|精密|工业|工業|集团|集團)+$/u, '')
+    .trim()
+  const base = cleaned || String(name || '').trim()
+  return base.length > 6 ? base.slice(0, 6) : base
+}
+
+function deriveShortEn(name) {
+  const cleaned = String(name || '')
+    .replace(/\b(?:Co\.?,?\s*Ltd\.?|Limited|Inc\.?|Corp\.?|Industrial|Studio|Group)\b\.?/gi, '')
+    .trim()
+    .replace(/[,.\s]+$/, '')
+  const base = cleaned || String(name || '').trim()
+  return base.length > 18 ? base.slice(0, 18).trim() : base
+}
+
 function generateSiteConfig(profile, modeConfig) {
   const preset = profile.site_preset || modeConfig.site_preset || 'industrial-precision'
   const domainClean = (profile.preferred_domain || `${profile.brand_slug}.${profile.has_hk_entity ? 'hk' : 'com'}`).replace(/^https?:\/\//, '').replace(/\/+$/, '')
   const email = profile.contact_email || `sales@${domainClean}`
   const nameEn = profile.company_name_en || profile.company_name
   const nameZh = profile.company_name
+  const shortNameEn = deriveShortEn(nameEn)
+  const shortNameZh = deriveShortZh(nameZh)
   const langs = Array.isArray(profile.languages) && profile.languages.length ? profile.languages : modeConfig.default_languages
   const facts = profile.verified_facts && profile.verified_facts.length ? profile.verified_facts : [profile.product_summary]
+  const hasCjk = s => /[\u4e00-\u9fff]/.test(String(s || ''))
+  const enSafe = (val, fallback) => (hasCjk(val) ? fallback : String(val || fallback))
+
+  const summaryEn = enSafe(profile.product_summary, `${shortNameEn} verified product supply and direct technical coordination.`)
+  const marketEn = enSafe(profile.target_market, 'Global & Regional Buyers')
+  const fact0En = enSafe(facts[0], 'Verified specification data ([Pending Verification])')
+  const fact1En = enSafe(facts[1] || facts[0], 'Batch inspection & specification matching ([Pending Verification])')
+  const fact2En = enSafe(facts[2], 'Direct communication from specification check to order delivery.')
 
   const cfg = {
     brand: {
       nameEn,
+      shortNameEn,
       nameZh,
+      shortNameZh,
       nameHk: nameZh,
-      tagline: `${nameEn} — ${profile.product_summary}|${nameZh} — ${profile.product_summary}|${nameZh} — ${profile.product_summary}`,
+      shortNameHk: shortNameZh,
+      tagline: `${shortNameEn} — ${summaryEn}|${nameZh} — ${profile.product_summary}|${nameZh} — ${profile.product_summary}`,
       domain: `https://${domainClean}`,
       email,
-      location: `${profile.target_market}|${profile.target_market}|${profile.target_market}`,
+      location: `${marketEn}|${profile.target_market}|${profile.target_market}`,
       copyright: `© ${new Date().getFullYear()} ${nameEn}. All rights reserved.|© ${new Date().getFullYear()} ${nameZh}。保留所有權利。|© ${new Date().getFullYear()} ${nameZh}。保留所有权利。`
     },
     preset,
+    themeOverrides: {
+      accentDark: null,
+      accentLight: null
+    },
     languages: langs,
     hero: {
-      eyebrow: `${nameEn} · Official Direct Desk|${nameZh} · 官方直連|${nameZh} · 官方直连`,
-      title: `${nameEn}. Built around verified standards.|${nameZh}，以可核驗標準打造核心產品。|${nameZh}，以可核验标准打造核心产品。`,
-      summary: `${profile.product_summary}|${profile.product_summary}|${profile.product_summary}`,
-      primaryCta: { label: 'Request Information|聯繫諮詢與索樣|联系咨询与索样', href: 'contact.html' },
+      eyebrow: `${shortNameEn} · Official Direct Desk|${shortNameZh} · 官方直連|${shortNameZh} · 官方直连`,
+      title: `${shortNameEn}. Built around verified standards.|${shortNameZh}，以可核驗標準打造核心產品。|${shortNameZh}，以可核验标准打造核心产品。`,
+      summary: `${summaryEn}|${profile.product_summary}|${profile.product_summary}`,
+      primaryCta: { label: 'Request a Sample|索取樣品與資料|索取样品与资料', href: 'contact.html?sample=1' },
       secondaryCta: { label: 'Compare Series|對比產品系列|对比产品系列', href: 'compare.html' },
       stages: [
         {
           id: 'core',
           tab: 'Core Advantage|核心優勢|核心优势',
-          code: 'FACT-01 · VERIFIED',
+          code: 'SPEC-01 · VERIFIED',
           image: null,
-          headline: `${facts[0]}|${facts[0]}|${facts[0]}`,
-          detail: `${profile.product_summary}|${profile.product_summary}|${profile.product_summary}`,
+          headline: `${fact0En}|${facts[0]}|${facts[0]}`,
+          detail: `${summaryEn}|${profile.product_summary}|${profile.product_summary}`,
           metrics: [
-            { label: 'Target Market|目標市場|目标市场', value: profile.target_market.slice(0, 26) },
+            { label: 'Target Market|目標市場|目标市场', value: marketEn.slice(0, 26) },
             { label: 'Mode|業務模式|业务模式', value: profile.business_mode.toUpperCase() },
             { label: 'Inquiry|響應方式|响应方式', value: 'Direct Email' }
           ]
@@ -305,10 +339,10 @@ function generateSiteConfig(profile, modeConfig) {
         {
           id: 'quality',
           tab: 'Quality Control|品質核驗|品质核验',
-          code: 'FACT-02 · SPEC',
+          code: 'SPEC-02 · QC',
           image: null,
-          headline: `${facts[1] || facts[0]}|${facts[1] || facts[0]}|${facts[1] || facts[0]}`,
-          detail: `Every published specification is traceable to ${nameEn} verified records without inflated claims.|所有公開參數均源自 ${nameZh} 已核實資料，絕不虛構誇大。|所有公开参数均源自 ${nameZh} 已核实资料，绝不虚构夸大。`,
+          headline: `${fact1En}|${facts[1] || facts[0]}|${facts[1] || facts[0]}`,
+          detail: `Every published specification is traceable to ${shortNameEn} verified records ([Pending Verification] marked where unconfirmed).|所有公開參數均源自 ${shortNameZh} 已核實資料，未確認項目明確標註「待核實」。|所有公开参数均源自 ${shortNameZh} 已核实资料，未确认项目明确标注“待核实”。`,
           metrics: [
             { label: 'Fact Source|數據口徑|数据口径', value: 'Verified Only' },
             { label: 'Customization|合作方式|合作方式', value: 'Direct Desk' },
@@ -318,37 +352,91 @@ function generateSiteConfig(profile, modeConfig) {
         {
           id: 'delivery',
           tab: 'Direct Workflow|直連交付|直连交付',
-          code: 'FACT-03 · DELIVERY',
+          code: 'SPEC-03 · DELIVERY',
           image: null,
-          headline: `${facts[2] || 'Direct communication from specification check to order delivery.'}|${facts[2] || '從規格核對到交付全程直連溝通。'}|${facts[2] || '从规格核对到交付全程直连沟通。'}`,
+          headline: `${fact2En}|${facts[2] || '從規格核對到交付全程直連溝通。'}|${facts[2] || '从规格核对到交付全程直连沟通。'}`,
           detail: `Share your requirements directly with our team via email for accurate quotations and sample confirmation.|歡迎直接發送電郵說明需求，獲取精準報價與樣品確認。|欢迎直接发送邮件说明需求，获取精准报价与样品确认。`,
           metrics: [
             { label: 'Channel|官方郵箱|官方邮箱', value: email },
             { label: 'Hosting|全球加速|全球加速', value: 'Cloudflare' },
-            { label: 'Status|站點狀態|站点状态', value: 'Ready to Edit' }
+            { label: 'Status|站點狀態|站点状态', value: 'Verified Ready' }
           ]
         }
       ]
     },
+    billboards: [
+      {
+        id: 'core-billboard',
+        title: `${shortNameEn} Core Series.|${shortNameZh} 核心主力系列|${shortNameZh} 核心主力系列`,
+        tagline: `${fact0En}|${facts[0]}|${facts[0]}`,
+        image: null,
+        primaryUrl: 'products.html#prod-flagship',
+        primaryLabel: 'Explore Specs|查看規格|查看规格',
+        secondaryUrl: 'contact.html?sample=1',
+        secondaryLabel: 'Request Sample|索取樣品|索取样品'
+      },
+      {
+        id: 'custom-billboard',
+        title: `${shortNameEn} Tailored Option.|${shortNameZh} 按需定制方案|${shortNameZh} 按需定制方案`,
+        tagline: 'Configured around buyer requirements, sample confirmation, and schedule.|依客戶具體規格、樣品核驗與交期節奏進行定向配合。|依客户具体规格、样品核验与交期节奏进行定向配合。',
+        image: null,
+        primaryUrl: 'products.html#prod-custom',
+        primaryLabel: 'Explore Specs|查看規格|查看规格',
+        secondaryUrl: 'compare.html',
+        secondaryLabel: 'Compare Series|系列對比|系列对比'
+      }
+    ],
+    duets: [
+      {
+        url: 'compare.html',
+        title: 'Compare systems.|系統橫向對比|系统横向对比',
+        desc: 'Put verified grade, sizing, and application side by side.|並排對照已核實等級、規格範圍與適用工況。|并排对照已核实等级、规格范围与适用工况。',
+        image: null,
+        style: 'snow'
+      },
+      {
+        url: 'support.html#strength',
+        title: 'Verified testing.|實測品質驗證|实测品质验证',
+        desc: `${fact1En}|${facts[1] || facts[0]}|${facts[1] || facts[0]}`,
+        image: null,
+        style: 'coal'
+      },
+      {
+        url: 'cases.html',
+        title: 'Field applications.|實際應用場景|实际应用场景',
+        desc: `${marketEn}|${profile.target_market}|${profile.target_market}`,
+        image: null,
+        style: 'full-tile'
+      },
+      {
+        url: 'about.html',
+        title: 'Direct engineering.|工程直連配合|工程直连配合',
+        desc: 'Talk straight to the technical team handling your requirements.|由熟悉規格與交付標準的團隊直接溝通回覆。|由熟悉规格与交付标准的团队直接沟通回复。',
+        image: null,
+        style: 'full-tile'
+      }
+    ],
     products: [
       {
         id: 'flagship',
         badge: 'Flagship|旗艦主力|旗舰主力',
-        name: `${nameEn} Core Series|${nameZh} 主力系列|${nameZh} 主力系列`,
-        summary: `${profile.product_summary}|${profile.product_summary}|${profile.product_summary}`,
-        material: facts[0].slice(0, 42),
+        name: `${shortNameEn} Core Series|${shortNameZh} 主力系列|${shortNameZh} 主力系列`,
+        summary: `${summaryEn}|${profile.product_summary}|${profile.product_summary}`,
+        image: null,
+        material: fact0En.slice(0, 42),
         sizeRange: 'Standard & Custom Options',
         corrosion: 'Verified Per Batch|依實測批次核驗|依实测批次核验',
-        bestFor: `${profile.target_market}|${profile.target_market}|${profile.target_market}`,
-        highlights: facts.slice(0, 2).map(f => `${f}|${f}|${f}`)
+        bestFor: `${marketEn}|${profile.target_market}|${profile.target_market}`,
+        highlights: facts.slice(0, 2).map(f => `${enSafe(f, `${shortNameEn} verified production standard ([Pending Verification])`)}|${f}|${f}`)
       },
       {
         id: 'custom',
         badge: 'Custom|定制方案|定制方案',
-        name: `${nameEn} Tailored Option|${nameZh} 按需定制系列|${nameZh} 按需定制系列`,
-        summary: `Configured around specific buyer requirements, packaging standards, and project schedules.|依客戶具體規格、包裝標準與交期要求進行定向匹配。|依客户具体规格、包装标准与交期要求进行定向匹配。`,
-        material: facts[1] ? facts[1].slice(0, 42) : 'Per Confirmed Specification',
-        sizeRange: 'Per Buyer Drawing / Spec',
+        name: `${shortNameEn} Tailored Option|${shortNameZh} 按需定制系列|${shortNameZh} 按需定制系列`,
+        summary: 'Configured around specific buyer requirements, packaging standards, and project schedules.|依客戶具體規格、包裝標準與交期要求進行定向匹配。|依客户具体规格、包装标准与交期要求进行定向匹配。',
+        image: null,
+        material: fact1En.slice(0, 42),
+        sizeRange: 'Per Buyer Specification',
         corrosion: 'Documented On Request|按需提供檢測口徑|按需提供检测口径',
         bestFor: 'Repeat & Project Orders|項目採購與長期合作|项目采购与长期合作',
         highlights: [
@@ -359,8 +447,9 @@ function generateSiteConfig(profile, modeConfig) {
       {
         id: 'pilot',
         badge: 'Pilot Pack|試單套裝|试单套装',
-        name: `${nameEn} Evaluation Kit|${nameZh} 評測樣品套裝|${nameZh} 评测样品套装`,
-        summary: `Low-friction sample and evaluation package to verify real quality before scaling up.|低門檻實物樣品評測包，先驗品質再放大批量合作。|低门槛实物样品评测包，先验品质再放大批量合作。`,
+        name: `${shortNameEn} Evaluation Kit|${shortNameZh} 評測樣品套裝|${shortNameZh} 评测样品套装`,
+        summary: 'Low-friction sample and evaluation package to verify real quality before scaling up.|低門檻實物樣品評測包，先驗品質再放大批量合作。|低门槛实物样品评测包，先验品质再放大批量合作。',
+        image: null,
         material: 'Identical Production Grade',
         sizeRange: 'Sample Assortment',
         corrosion: 'Same Standard As Bulk|與大貨同標準|与大货同标准',
@@ -374,32 +463,64 @@ function generateSiteConfig(profile, modeConfig) {
     scenarios: [
       {
         tag: 'Primary Market|核心市場|核心市场',
-        title: `${profile.target_market}|${profile.target_market}|${profile.target_market}`,
-        caption: `${profile.product_summary}|${profile.product_summary}|${profile.product_summary}`
+        title: `${marketEn}|${profile.target_market}|${profile.target_market}`,
+        caption: `${summaryEn}|${profile.product_summary}|${profile.product_summary}`,
+        image: null
       },
       {
         tag: 'Quality Proof|品質核驗|品质核验',
         title: 'Sample-First Evaluation|先樣後貨驗證|先样后货验证',
-        caption: 'Evaluate actual workmanship, material consistency, and packing quality before bulk commitments.|在大貨下單前先透過實物樣品確認工藝、材質一致性與包裝表現。|在大货下单前先通过实物样品确认工艺、材质一致性与包装表现。'
+        caption: 'Evaluate actual workmanship, material consistency, and packing quality before bulk commitments.|在大貨下單前先透過實物樣品確認工藝、材質一致性與包裝表現。|在大货下单前先通过实物样品确认工艺、材质一致性与包装表现。',
+        image: null
       },
       {
         tag: 'Direct Desk|高效協同|高效协同',
         title: 'Fast Specification Matching|快速規格對接|快速规格对接',
-        caption: 'One clear technical contact point shortens back-and-forth from weeks to hours.|單一技術商務窗口對接，大幅壓縮跨國/跨區溝通週期。|单一技术商务窗口对接，大幅压缩跨国/跨区沟通周期。'
+        caption: 'One clear technical contact point shortens back-and-forth from weeks to hours.|單一技術商務窗口對接，大幅壓縮跨區溝通週期。|单一技术商务窗口对接，大幅压缩跨区沟通周期。',
+        image: null
       }
     ],
     insights: [
       {
         date: new Date().toISOString().slice(0, 10),
         tag: 'Product Note|產品筆記|产品笔记',
-        title: `How to evaluate ${nameEn} for your project|如何為您的項目評估 ${nameZh} 產品方案|如何为您的项目评估 ${nameZh} 产品方案`,
-        summary: `Key verified selection factors summarized from real buyer questions before requesting samples or pricing.|結合真實買家在索樣與詢價前最常關注的核心維度整理而成。|结合真实买家在索样与询价前最常关注的核心维度整理而成。`
+        title: `How to evaluate ${shortNameEn} before ordering|訂購前如何評估 ${shortNameZh} 核心規格|订购前如何评估 ${shortNameZh} 核心规格`,
+        summary: 'Key verified selection factors summarized from real buyer questions before requesting samples or pricing.|結合真實買家在索樣與詢價前最常關注的核心維度整理而成。|结合真实买家在索样与询价前最常关注的核心维度整理而成。'
       }
     ],
+    support: {
+      heroTitle: 'Direct Technical Support.|直接技術支援|直接技术支持',
+      heroLead: 'Send your application conditions by email for tailored specification guidance and sample confirmation.|透過電郵直接告知使用場景與需求，獲取規格對接與樣品確認支援。|通过邮件直接告知使用场景与需求，获取规格对接与样品确认支持。',
+      keyMetricLabel: 'Primary Verified Proof|核心實測口徑|核心实测口径',
+      keyMetricValue: 'Verified',
+      keyMetricNote: `Traceable to ${shortNameEn} verified records; commercial pricing and lead times are confirmed directly by email ([Pending Verification] noted where applicable).|源自 ${shortNameZh} 已核實資料；具體報價與交期依實際訂單透過電郵確認。|源自 ${shortNameZh} 已核实资料；具体报价与交期依实际订单通过邮件确认。`,
+      audiences: [
+        {
+          icon: 'design',
+          url: 'contact.html?stage=design',
+          title: 'Specification Review|方案與規格溝通|方案与规格沟通',
+          desc: 'Share requirements and operating environment directly with our technical desk.|直接與我們對接核心指標與實際工況要求。|直接与我们对接核心指标与实际工况要求。'
+        },
+        {
+          icon: 'site',
+          url: 'contact.html?stage=site',
+          title: 'Application Guidance|應用與驗收指導|应用与验收指导',
+          desc: 'Clear preparation and verification guidance aligned with your project schedule.|配合項目現場節奏提供實操檢查與驗收建議。|配合项目现场节奏提供实操检查与验收建议。'
+        },
+        {
+          icon: 'supply',
+          url: 'contact.html?sample=1',
+          title: 'Samples & Quotes|實物樣品與報價|实物样品与报价',
+          desc: 'Request physical evaluation samples before placing bulk commercial orders.|先申請實物樣品評測，確認滿意後再推進批量訂單。|先申请实物样品评测，确认满意后再推进批量订单。'
+        }
+      ]
+    },
     about: {
       intro: `${nameEn} focuses on verified product quality, clear communication, and reliable long-term supply.|${nameZh} 專注於可核驗的產品品質、透明溝通與長期穩定交付。|${nameZh} 专注于可核验的产品品质、透明沟通与长期稳定交付。`,
+      coverLight: null,
+      coverDark: null,
       pillars: [
-        { num: '01', title: 'Verified Facts Only|只講已核實事實|只讲已核实事实', body: `${facts[0]}|${facts[0]}|${facts[0]}` },
+        { num: '01', title: 'Verified Facts Only|只講已核實事實|只讲已核实事实', body: `${fact0En}|${facts[0]}|${facts[0]}` },
         { num: '02', title: 'Direct Communication|直接高效溝通|直接高效沟通', body: 'Speak directly with the responsible team for specifications, samples, and scheduling.|直接對接核心團隊確認規格、樣品與排期。|直接对接核心团队确认规格、样品与排期。' },
         { num: '03', title: 'Consistent Execution|穩定一致交付|稳定一致交付', body: 'Clear confirmation checklists from initial sample evaluation through repeat orders.|從首輪打樣到長期返單均以標準核對表保證品質一致。|从首轮打样到长期返单均以标准核对表保证品质一致。' }
       ]

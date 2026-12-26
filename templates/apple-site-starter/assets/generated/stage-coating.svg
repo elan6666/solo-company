@@ -1,14 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="SPEC-02 · PASSIVATION">
-  <defs>
-    <pattern id="g1" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="1"/>
-    </pattern>
-  </defs>
-  <rect width="640" height="400" fill="#0d1113"/>
-  <rect width="640" height="400" fill="url(#g1)"/>
-  <polygon points="320,76 476,164 476,276 320,336 164,276 164,164" fill="#6edacc" fill-opacity="0.09" stroke="#6edacc" stroke-width="2.4"/>
-     <polygon points="320,116 430,178 430,254 320,296 210,254 210,178" fill="none" stroke="#6edacc" stroke-opacity="0.55" stroke-width="1.6"/>
-     <circle cx="320" cy="206" r="24" fill="#6edacc" fill-opacity="0.22" stroke="#6edacc" stroke-width="2"/>
-  <text x="32" y="42" fill="#6edacc" font-family="ui-monospace,Menlo,monospace" font-size="13" letter-spacing="1.6">SPEC-02 · PASSIVATION</text>
-  <text x="32" y="372" fill="#94a3b8" font-family="ui-monospace,Menlo,monospace" font-size="12">ApexShield · TECHNICAL PREVIEW</text>
+  <defs><pattern id="g-stage-coating" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(148,163,184,0.13)" stroke-width="1"/></pattern></defs>
+  <rect width="640" height="400" fill="#0c1114"/>
+  <rect width="640" height="400" fill="url(#g-stage-coating)"/>
+  <polygon points="320,86 462,164 462,262 320,316 178,262 178,164" fill="#6edacc" fill-opacity="0.08" stroke="#6edacc" stroke-width="2.2"/>
+     <polygon points="320,126 416,178 416,244 320,282 224,244 224,178" fill="none" stroke="#6edacc" stroke-opacity="0.55" stroke-width="1.6"/>
+     <circle cx="320" cy="204" r="22" fill="#6edacc" fill-opacity="0.22" stroke="#6edacc" stroke-width="2"/>
 </svg>

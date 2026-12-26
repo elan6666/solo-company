@@ -47,11 +47,14 @@
 ## 二、弱模型一键建站标准步骤（严禁破坏底层布局）
 
 1. **确认站点目录**：阶段 3 脚手架已将通用苹果风模板复制到 `<项目目录>/site/`。若缺失，从 `$SOLO_ROOT/templates/apple-site-starter/` 完整复制过去。
-2. **只改数据与素材（核心防崩约束）**：
-   - 仅编辑 `<项目目录>/site/site.config.mjs`：填入公司中英文名、选定的 `preset`、真实联系邮箱、多语言文案（每项用 `"EN|繁中|简中"` 或 `"EN|简中"` 管道分隔）、产品参数、交互卖点、应用场景、对比矩阵和 FAQ。
-   - 所有文案与指标必须来自 `<项目目录>/COMPANY_TRUTH.md` 已核实事实，严禁编造认证或虚假客户名称。
-   - 如老板提供了真实产品图，放入 `site/assets/photos/` 并在 `site.config.mjs` 引用；暂未提供时保留模板自带的矢量占位工程图并在汇报中标明“待换实拍图”。
-   - **禁止随意重写 `site/desk/screen.css` 的核心栅格与导航规则**，避免破坏苹果级比例和移动端响应式。
+2. **只改数据与配色微调（核心防崩约束，严禁改动排版与动效源码）**：
+   - 全站 CSS（`site/desk/screen.css`）、JS 交互与动效引擎（`site/desk/client.js`）、HTML 模板引擎（`site/src/ui.mjs`、`site/src/build.mjs`）已抽象自真实外贸旗舰网站，内置 52px 磨砂顶栏 Flyout 导航、站内三语搜索弹窗、`IntersectionObserver` 渐显、视差缩放、`compare.html` 动态换列与零后端邮件简报器——**严禁 AI 重写、删改或另起炉灶**。
+   - 仅编辑 `<项目目录>/site/site.config.mjs` 与 `<项目目录>/site/assets/photos/`：
+     - `brand.shortNameEn` / `brand.shortNameHk` / `brand.shortNameZh`：顶栏与面包屑短品牌名（中文建议 ≤ 6 字，保证 320px 小屏绝不溢出），完整公司全称写在 `nameEn` / `nameZh` / `copyright`。
+     - `preset` + 可选 `themeOverrides`（`accentDark` / `accentLight`）：只通过配置调皮肤与主强调色。
+     - 多语言文案（`"EN|繁中|简中"`）：**英文段保持纯英文**（未知事实写 `[Pending Verification]`），中文写 `[待核实]`，严禁英文字段混入中文。
+     - 所有文案与指标必须来自 `<项目目录>/COMPANY_TRUTH.md` 已核实事实，严禁编造认证或虚假客户名称。
+     - 如老板提供了真实产品图，放入 `site/assets/photos/` 并在 `site.config.mjs` 的 `image`（或 `imageDark`/`imageLight` 日夜配图）引用；暂未提供时保留模板自带的抽象矢量工程图并在汇报中标明“待换实拍图”。
 3. **构建 + 静态检查 + 浏览器视觉验收（强制自愈循环）**：
    ```bash
    cd "<项目目录>/site"
