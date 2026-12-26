@@ -1,0 +1,30 @@
+{
+  "company_name": "星盾精密工业有限公司",
+  "company_name_en": "ApexShield Hardware",
+  "brand_slug": "apexshield-hardware",
+  "business_mode": "export_b2b",
+  "product_attribute": "high_technical_spec",
+  "product_summary": "316 船用级不锈钢高强度紧固件与防松工程锚栓，面向欧洲与东南亚海工、桥梁及新能源支架客户，支持图纸定制与小批量试单。",
+  "target_market": "欧洲、东南亚与中东工程总包商及工业分销商",
+  "languages": ["en", "zh-CN", "zh-HK"],
+  "session_count": 4,
+  "client_harness": "workbuddy",
+  "need_website": true,
+  "site_preset": "industrial-precision",
+  "has_hk_entity": true,
+  "preferred_domain": "apexshield.hk",
+  "contact_email": "sales@apexshield.hk",
+  "selected_channels": ["website", "linkedin", "youtube", "cold_email"],
+  "existing_assets": "有车间实拍照片 20 张、盐雾测试报告摘录、中英文规格表 Excel；尚无独立站与海外社媒账号。",
+  "primary_daily_workflow": "把每天和海外买家的 WhatsApp/邮件问答发给总控，脱敏总结成一篇英文技术博客发布到官网并改写为 LinkedIn 专业帖草稿。",
+  "verified_facts": [
+    "核心材质：AISI 316 / A4-80 船用级不锈钢",
+    "盐雾试验：中性盐雾测试 ≥ 1000 小时无红锈（以送检批次为准）",
+    "交付支持：支持按 CAD 图纸来图定制，标准品支持小批量样品寄送"
+  ],
+  "pending_facts": [
+    "具体 MOQ 与阶梯 FOB 报价表（待老板补充）",
+    "ISO 9001 证书编号及有效期扫描件（待老板核验）",
+    "香港公司准确英文注册全称与办公地址（待老板确认）"
+  ]
+}

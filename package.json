@@ -1,0 +1,16 @@
+{
+  "name": "byte-company",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One-command deployment kit for beginners to bootstrap a multi-session AI one-person company (WorkBuddy-first, powered by Byte Skills, Apple-grade static site starter, Cloudflare deployment, and autonomous repair loop).",
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/selftest.mjs",
+    "domain:check": "node scripts/domain-check.mjs",
+    "scaffold": "node scripts/scaffold-company.mjs",
+    "gate": "node scripts/gate-check.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

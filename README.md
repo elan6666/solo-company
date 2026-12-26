@@ -1,0 +1,130 @@
+# Byte Company · 新手一键部署 AI 一人公司套件
+
+> **主打 WorkBuddy，同时兼容 Codex / Claude Code / Antigravity 等支持 `SKILL.md` 的 Agent 客户端。**
+> 核心理念：**强模型预先做好“轨道、审美模具与代码门禁” → 即使是免费/轻量级模型，也能带零基础新手从零搭起一套可稳定运转的多会话一人公司。**
+
+---
+
+## 为什么做这个项目？
+
+新手小白刚接触 AI Agent 时通常卡在 4 件事：
+1. **不知道 Agent 能干什么**，对着输入框不知从何问起；
+2. **模型不够强**，让它自由建站就做成廉价模板，遇到一点报错就甩锅“请你自己手动解决”；
+3. **单会话上下文很快爆掉**，既要做产品调研、又要写博客、又要改网站和发社媒，全糊在一起；
+4. **不懂域名、Cloudflare、企业邮箱和浏览器登录态隔离**，光基础环境就把人劝退。
+
+`byte-company` 把真实跑通的外贸旗舰独立站（Apple-Aligned 设计系统 + HKDNR/Cloudflare 部署）、[`byte-skills`](https://github.com/elan6666/byte-skills) 多会话协作体系、固定独立浏览器托管与防甩锅自愈循环全部封装成**开箱即用的 Skills + 零框架脚手架 + 确定性校验脚本**。
+
+---
+
+## 一分钟快速上手（WorkBuddy 首选）
+
+### 1. 一键安装技能包
+
+需要 Git、Python 3 和 Node.js 22+：
+
+```bash
+git clone https://github.com/elan6666/byte-company.git
+cd byte-company
+./install.sh --with-byte
+```
+
+> 默认自动安装到 **WorkBuddy (`~/.workbuddy/skills`)** 和通用 **`~/.agents/skills`**，并附带同步安装跨对话协作内核 `byte-skills`。
+
+### 2. 把这句「一键启动提示词」发给你的 WorkBuddy
+
+在 WorkBuddy 新建对话，直接复制发送：
+
+```text
+调用 byte-company，帮我从零定制并部署我的一人公司。
+请按 7 阶段流程一步步带我做：先问我核心问题做商业诊断，再帮我部署多会话协作、固定浏览器账号登录、苹果风独立站与域名部署，最后把我的日常工作拆成可执行流程并拿真实样例跑通验收。遇到常规技术报错请按防甩锅自愈循环自己先修，只有涉及登录验证码、付款或对外公开发布时再叫我。
+```
+
+---
+
+## 7 阶段全自动部署全景
+
+```mermaid
+flowchart LR
+    S1["1. 分轮商业访谈<br/>产品/模式/会话数"] --> S2["2. 确定性蓝图诊断<br/>渠道推荐+岗位映射"]
+    S2 --> S3["3. 跨对话协作部署<br/>Byte Bridge / 双模接力"]
+    S3 --> S4["4. 固定浏览器托管<br/>独立Profile+登录打卡"]
+    S4 --> S5["5. 苹果级官网+域名<br/>静态站+Playwright QA+CF"]
+    S5 --> S6["6. 通用任务拆解器<br/>任意日常活动态变SOP"]
+    S6 --> S7["7. 真实样例压测<br/>防甩锅循环+硬门禁"]
+```
+
+### 包含的 7 个可组合技能 (`skills/`)
+
+| Skill | 职责 | 解决什么痛点 |
+| --- | --- | --- |
+| [`byte-company`](skills/byte-company/SKILL.md) | 总控入口与 7 阶段状态机 | 分 2 轮大白话问卷 + 查固定路由矩阵输出定制蓝图（外贸 B2B / 跨境 B2C / 国内批发 / 国内零售） |
+| [`byte-company-team`](skills/byte-company-team/SKILL.md) | 跨对话多会话协作部署 | 集成 `byte-skills`（默认 4 会话：1 总控 + 3 员工），支持原生 Byte Bridge 与 WorkBuddy 共享目录双模降级 |
+| [`byte-company-browser`](skills/byte-company-browser/SKILL.md) | 固定独立浏览器与账号托管 | 独立 Chrome Profile 隔离日常浏览器，分批登录打卡 + 视觉截图验收 + 密码绝不落盘 |
+| [`byte-company-site`](skills/byte-company-site/SKILL.md) | 全方面苹果级独立站经验包 | 6 大 Apple-Aligned 设计维度 + 3 套行业皮肤 + 零框架 Node SSG + Playwright 多视口视觉 QA |
+| [`byte-company-domain`](skills/byte-company-domain/SKILL.md) | 域名查重、CF 部署与企业邮箱 | RDAP/DNS 实时查域名、HKDNR（`.hk`）/Cloudflare Registrar（`.com`）/GoDaddy 选型、CF Pages CI 与 SPF/DKIM/DMARC |
+| [`byte-company-taskflow`](skills/byte-company-taskflow/SKILL.md) | 通用任务拆解器（Meta-Skill） | 不写死业务，把“客户对话→博客→社媒”“实拍图→改图→上架”等任意日常活拆成带闸门的可复用 SOP |
+| [`byte-company-repair`](skills/byte-company-repair/SKILL.md) | 防甩锅自愈循环与端到端压测 | L1 常规报错内部自愈（3–5 轮预算）、L2 优雅降级、仅 L3 硬人类边界暂停 + `gate-check.mjs` 退出码卡关 |
+
+---
+
+## 全方面「苹果级独立站」为什么弱模型也能一次做好？
+
+脚手架位于 [`templates/apple-site-starter/`](templates/apple-site-starter/)，脱敏抽离自真实外贸旗舰官网：
+
+1. **只改数据，不碰布局骨架**：弱模型只需编辑 `site.config.mjs`，通过 `preset` 一键切换 3 套预设皮肤：
+   - `industrial-precision`（工业科技 / 建材 / 机械外贸：玄武黑/冷白 + 翡翠青）
+   - `consumer-studio`（消费电子 / 家居 / 跨境品牌：纯白/曜石黑 + 经典钴蓝）
+   - `atelier-editorial`（轻奢 / 服装 / 工艺设计：暖米白/深炭灰 + 琥珀香槟）
+2. **6 大专业设计维度开箱内置**：昼夜自适应切换（07:00 浅 / 19:00 深）、中英繁光学排版与负字距紧排、52px 毛玻璃顶栏 + 粘性二级 Local Nav、Keynote 居中 Hero 与交互式产品拆解台、横向场景画廊、多型号规格对比矩阵与手风琴 FAQ。
+3. **零外部框架依赖 + Cloudflare Pages 免费上线**：纯 Node.js 生成独立静态 HTML/CSS/JS + 内容哈希缓存 + `sitemap.xml`，推送 GitHub 自动通过 `.github/workflows/pages.yml` 部署到全球 CDN。
+4. **双道硬验收门禁**：
+   - `node tools/check-build.mjs`：拦截重复 ID、断链、多语言数量不齐、以及 `TODO / Lorem ipsum / undefined / @qq.com` 等脏内容；
+   - `node tools/qa-playwright.mjs --screenshots`：在桌面 `1440×900`、平板 `820×1180`、手机 `390×844` / `320×667`、浅深色与中英文下真实渲染检查水平溢出、裂图与交互。
+
+---
+
+## 仓库目录与常用工具命令
+
+```text
+byte-company/
+├── install.sh                       # WorkBuddy 优先的一键安装器（支持 --with-byte / --check）
+├── skills/                          # 7 个标准 SKILL.md 技能包
+├── templates/
+│   ├── business-matrices/           # 四象限渠道/岗位路由矩阵 + company-profile Schema
+│   ├── company-workspace/           # 防甩锅协议、交接卡模板与示例画像
+│   └── apple-site-starter/          # 通用苹果级静态官网脚手架 + Playwright QA + CF Pages CI
+├── scripts/
+│   ├── scaffold-company.mjs         # 一键生成多会话工作区 + 独立站初始化
+│   ├── domain-check.mjs             # RDAP + DNS 在线查域名可用性与注册商建议
+│   ├── browser-init.mjs             # 独立 Profile 固定公司浏览器拉起/检查
+│   ├── gate-check.mjs               # 全阶段机械硬门禁（exit 0 才算过关，含凭据防泄露扫描）
+│   └── selftest.mjs                 # 自动化端到端回归测试
+└── evals/
+    └── run-weak-model-eval.py       # 轻量/廉价模型模拟新手压力测试脚本
+```
+
+本地验证命令：
+
+```bash
+npm test                                                         # 跑全量自动化自测（3种生意模式 + 3套皮肤 + 安全门禁）
+node scripts/domain-check.mjs mybrand --hk true                  # 在线查 .hk/.com 域名可用性与注册商建议
+node scripts/scaffold-company.mjs --profile templates/company-workspace/sample-profile-export-b2b.json --target /tmp/demo-opc
+node scripts/gate-check.mjs --project /tmp/demo-opc --stage stage5
+```
+
+---
+
+## 轻量模型真实压测验证
+
+已使用纯轻量级非思考模型 `deepseek-flash` 扮演 3 类典型新手（外贸 B2B 港企工厂 / 跨境 B2C 宠物用品 / 国内 B2B 工程批发）跑完 [`evals/run-weak-model-eval.py`](evals/run-weak-model-eval.py)：
+- 商业模式路由、行业皮肤匹配、未核实事实防幻觉保留、工作区脚手架生成、苹果风静态官网构建及全量 `gate-check.mjs`：**3/3 案例全绿通过**；
+- 故障自愈测试（注入违禁个人邮箱与 `TODO` 构建报错）：精准定级 L1、定位源配置 `site.config.mjs` 并重跑构建验证，**零甩锅**；
+- 苹果级官网脚手架经 Playwright 9 组视口/昼夜主题/中英繁语言矩阵 + 3 项实时交互核验：**0 溢出、0 裂图、0 告警**。
+
+---
+
+## 关联项目与许可
+
+- 跨对话协作内核：[elan6666/byte-skills](https://github.com/elan6666/byte-skills)
+- 开源协议：[MIT](LICENSE)

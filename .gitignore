@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+*.log
+.env
+.env.*
+.browser/
+.qa-report/
+.eval-out/
+evals/results/
+tmp/
+dist/

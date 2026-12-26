@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Byte Company Profile Schema",
+  "description": "Structured questionnaire output produced in Stage 1-2 and consumed by scripts/scaffold-company.mjs.",
+  "type": "object",
+  "required": [
+    "company_name",
+    "brand_slug",
+    "business_mode",
+    "product_summary",
+    "target_market",
+    "session_count",
+    "need_website",
+    "primary_daily_workflow"
+  ],
+  "properties": {
+    "company_name": { "type": "string", "minLength": 1, "description": "公司或品牌全称（中英文均可）" },
+    "company_name_en": { "type": "string", "description": "英文品牌名（外贸/独立站用）" },
+    "brand_slug": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "全小写连字符标识，用于目录、域名与仓库名" },
+    "business_mode": { "type": "string", "enum": ["export_b2b", "export_b2c", "domestic_b2b", "domestic_b2c"] },
+    "product_attribute": { "type": "string", "enum": ["high_technical_spec", "high_visual_demo", "luxury_or_craft"], "default": "high_technical_spec" },
+    "product_summary": { "type": "string", "minLength": 5, "description": "核心产品、价格带与核心卖点（只写已确认事实）" },
+    "target_market": { "type": "string", "minLength": 2, "description": "目标国家/地区与核心客户画像" },
+    "languages": { "type": "array", "items": { "type": "string" }, "default": ["en", "zh-CN"] },
+    "session_count": { "type": "integer", "enum": [3, 4, 5], "default": 4 },
+    "client_harness": { "type": "string", "enum": ["workbuddy", "codex", "claude-code", "antigravity", "cursor", "other"], "default": "workbuddy" },
+    "need_website": { "type": "boolean", "default": true },
+    "site_preset": { "type": "string", "enum": ["industrial-precision", "consumer-studio", "atelier-editorial"] },
+    "has_hk_entity": { "type": "boolean", "default": false },
+    "preferred_domain": { "type": "string", "description": "拟用域名（如 acme.com 或 acme.hk，留空则由域名工具生成候选）" },
+    "contact_email": { "type": "string", "description": "对外业务邮箱（严禁填真实密码，未建好域名邮箱前可填占位 sales@<domain> 并标待配置）" },
+    "selected_channels": { "type": "array", "items": { "type": "string" } },
+    "existing_assets": { "type": "string", "description": "现有产品图、视频、参数表、PDF、社媒账号现状" },
+    "primary_daily_workflow": { "type": "string", "minLength": 5, "description": "用户最想先跑通的 1 条真实日常业务流水线" },
+    "verified_facts": { "type": "array", "items": { "type": "string" }, "description": "老板明确确认过的硬事实清单" },
+    "pending_facts": { "type": "array", "items": { "type": "string" }, "description": "尚待老板补充的事实（AI 严禁杜撰）" }
+  }
+}

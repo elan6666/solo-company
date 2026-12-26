@@ -1,0 +1,387 @@
+{
+  "schema_version": 1,
+  "description": "Deterministic routing matrix for one-person company customization. Weak models MUST look up this table instead of inventing channels or roles from scratch.",
+  "business_modes": {
+    "export_b2b": {
+      "label": "外贸 B2B（工厂 / 贸工一体 / 工程批发 / OEM·ODM）",
+      "default_languages": ["en", "zh-CN", "zh-HK"],
+      "recommended_site": true,
+      "site_preset": "industrial-precision",
+      "domain_strategy": {
+        "hk_entity": {
+          "primary_tld": ".hk",
+          "registrar": "HKDNR (hkdnr.hk)",
+          "dns_and_hosting": "Cloudflare DNS + Cloudflare Pages (GitHub Actions)",
+          "notes": "适合已注册香港公司或主打香港贸易窗口的 B2B 企业；实测年费约 HK$250，注册后将 Nameserver 托管至 Cloudflare。"
+        },
+        "general_global": {
+          "primary_tld": ".com",
+          "registrar": "Cloudflare Registrar（首选成本价无溢价）或 Porkbun / GoDaddy",
+          "dns_and_hosting": "Cloudflare DNS + Cloudflare Pages (GitHub Actions)",
+          "notes": "全球买家认知度最高；在 Cloudflare 直接注册可免去手动改 NS 步骤。"
+        }
+      },
+      "email_strategy": {
+        "required": true,
+        "recommended": "域名企业邮箱（如 sales@yourdomain.com），Cloudflare Email Routing 收信 + Zoho Mail / 腾讯企业邮 / Google Workspace 发信，必须配置 SPF/DKIM/DMARC。"
+      },
+      "channels": [
+        {
+          "id": "website",
+          "name": "苹果级多语言独立站（含产品/案例/FAQ/询盘）",
+          "priority": "P0",
+          "difficulty": "低（已内置脚手架一键生成）",
+          "fit_reason": "B2B 买家核验供应商专业度的第一名片，承载所有社媒和开发信的最终转化。"
+        },
+        {
+          "id": "linkedin",
+          "name": "LinkedIn（公司主页 + 老板个人专业号）",
+          "priority": "P0",
+          "difficulty": "中",
+          "fit_reason": "外贸 B2B 采购经理、工程师与渠道商最集中的实名决策场，适合发工程案例、客户问答与工厂实拍。"
+        },
+        {
+          "id": "youtube",
+          "name": "YouTube（产品演示 / 工厂实拍 / 安装测试视频）",
+          "priority": "P1",
+          "difficulty": "中",
+          "fit_reason": "长尾搜索权重高，1 条 60 秒真实测试视频可嵌入官网和开发信，信任度远超纯文字。"
+        },
+        {
+          "id": "cold_email",
+          "name": "精准线索研究 + 个性化开发信草稿",
+          "priority": "P1",
+          "difficulty": "中",
+          "fit_reason": "低成本主动破冰，必须严格基于公开企业和痛点定制，严禁群发垃圾模板。"
+        },
+        {
+          "id": "alibaba_or_mic",
+          "name": "阿里国际站 / Made-in-China（可选）",
+          "priority": "P2",
+          "difficulty": "高（需年费与运营精力）",
+          "fit_reason": "若已有付费店铺再接入；纯零成本起步阶段优先独立站 + LinkedIn + YouTube + 邮件。"
+        }
+      ],
+      "default_roles_4": [
+        {
+          "id": "lead",
+          "title": "总控负责人",
+          "owns": "对接老板、排优先级、拆任务单、通过 Byte Bridge/工作板派单、独立验收证据、维护 AGENTS.md 与 SOP 进化。",
+          "write_paths": ["AGENTS.md", "STATE.md", "COMPANY_TRUTH.md", "tasks/", "workflows/", ".byte-os/"]
+        },
+        {
+          "id": "intel_sales",
+          "title": "情报与客户开发岗",
+          "owns": "产品事实核对、目标市场/竞品调研、公开买家线索收集、个性化开发信/评论草稿、维护 leads 台账。",
+          "write_paths": ["research/", "ledgers/leads.md", "tasks/*/intel_sales/"]
+        },
+        {
+          "id": "content_media",
+          "title": "内容与视觉制作岗",
+          "owns": "将客户聊天/录音/产品资料脱敏提炼为多语专业文章、FAQ、视频脚本、社媒图文包与商品视觉素材。",
+          "write_paths": ["content/", "assets/", "tasks/*/content_media/"]
+        },
+        {
+          "id": "web_publish",
+          "title": "官网与渠道发布岗",
+          "owns": "维护苹果级独立站（内容更新、构建、Playwright QA、Cloudflare 发布）、通过固定浏览器执行平台草稿/上传与回读验收。",
+          "write_paths": ["site/", "ledgers/content-ledger.md", "tasks/*/web_publish/"]
+        }
+      ],
+      "starter_workflows": [
+        "客户对话脱敏 → 提炼痛点 FAQ → 写成英文/多语专业博客 → 更新独立站 + 改写 LinkedIn/YouTube 帖子草稿",
+        "公开目标买家调研 → 匹配产品卖点 → 生成个性化开发信草稿（附官网对应页面链接）",
+        "收到新品实拍图/参数表 → 核验事实表 → 更新官网产品页 + 运行视觉验收 → 推送上线"
+      ]
+    },
+    "export_b2c": {
+      "label": "跨境 B2C（独立站零售 / Shopee / TikTok Shop / 亚马逊 / 轻出海）",
+      "default_languages": ["en", "zh-CN"],
+      "recommended_site": true,
+      "site_preset": "consumer-studio",
+      "domain_strategy": {
+        "hk_entity": {
+          "primary_tld": ".com（主推）.hk（备选）",
+          "registrar": "Cloudflare Registrar 或 Porkbun；香港品牌备选 HKDNR",
+          "dns_and_hosting": "Cloudflare DNS + Cloudflare Pages（品牌展示/引流站）或 Shopify（带直接结账）",
+          "notes": "消费品品牌优先简短好记的 .com；需要在线收单时静态展示站可一键跳转 Shopify/Shopee/TikTok 店铺。"
+        },
+        "general_global": {
+          "primary_tld": ".com",
+          "registrar": "Cloudflare Registrar 或 Porkbun / GoDaddy",
+          "dns_and_hosting": "Cloudflare Pages（品牌展示与内容引流）+ 电商平台/收款链接",
+          "notes": "先零成本跑通选品、视觉与出单，再决定是否升级月付 SaaS 商城。"
+        }
+      },
+      "email_strategy": {
+        "required": true,
+        "recommended": "品牌客服邮箱（support@yourdomain.com），Cloudflare Email Routing 转发或 Zoho Mail。"
+      },
+      "channels": [
+        {
+          "id": "ecommerce_platform",
+          "name": "核心交易平台（Shopee / TikTok Shop / Amazon / 独立收单页）",
+          "priority": "P0",
+          "difficulty": "中",
+          "fit_reason": "自带支付、物流与自然流量，新手冷启动出单最快。"
+        },
+        {
+          "id": "tiktok_ig",
+          "name": "TikTok + Instagram Reels（短视频/图文种草）",
+          "priority": "P0",
+          "difficulty": "中",
+          "fit_reason": "视觉直观、爆款放大量大，适合高频日更测试商品卖点。"
+        },
+        {
+          "id": "website",
+          "name": "苹果级品牌官网（品牌背书 + 评测集合 + 导流店铺）",
+          "priority": "P1",
+          "difficulty": "低（脚手架一键生成）",
+          "fit_reason": "提升客单价与品牌信任感，承载社媒 Bio 链接与 SEO 长尾流量。"
+        },
+        {
+          "id": "pinterest_yt_shorts",
+          "name": "Pinterest / YouTube Shorts（长尾图搜种草）",
+          "priority": "P2",
+          "difficulty": "低",
+          "fit_reason": "家居、穿戴、礼赠、宠物类目极高转化，可零成本复用意图素材。"
+        }
+      ],
+      "default_roles_4": [
+        {
+          "id": "lead",
+          "title": "总控负责人",
+          "owns": "选品定款拍板、利润率门禁审核、跨岗调度、独立验收与复盘进化。",
+          "write_paths": ["AGENTS.md", "STATE.md", "COMPANY_TRUTH.md", "tasks/", "workflows/", ".byte-os/"]
+        },
+        {
+          "id": "product_sourcing",
+          "title": "选品与供应链岗",
+          "owns": "市场趋势/竞品调研、1688/工厂精确 SKU 核货、单位经济利润核算、IP 侵权预筛。",
+          "write_paths": ["research/", "ledgers/leads.md", "tasks/*/product_sourcing/"]
+        },
+        {
+          "id": "visual_content",
+          "title": "视觉与种草内容岗",
+          "owns": "严格忠于商品本体的原图去水印/英文卖点排版、短视频脚本、多站标题文案包。",
+          "write_paths": ["content/", "assets/", "tasks/*/visual_content/"]
+        },
+        {
+          "id": "listing_ops",
+          "title": "上架与履约发布岗",
+          "owns": "通过固定浏览器完成 ERP/店铺草稿上架、逐站回读校验、官网更新、社媒发布与每日订单/售后巡检。",
+          "write_paths": ["site/", "ledgers/content-ledger.md", "tasks/*/listing_ops/"]
+        }
+      ],
+      "starter_workflows": [
+        "发来商品实拍/货源链接 → 核算利润与卖点 → 原图保真改图+写标题 → 浏览器填入草稿并截图回读",
+        "整理买家差评/高频客服问答 → 反向优化详情页卖点 + 产出 1 条种草短视频脚本",
+        "每周新品上新 → 同步更新品牌官网展示页并推送 Cloudflare Pages"
+      ]
+    },
+    "domestic_b2b": {
+      "label": "国内 B2B 批发（源头工厂 / 区域代理 / 工程配套 / 企采）",
+      "default_languages": ["zh-CN"],
+      "recommended_site": true,
+      "site_preset": "industrial-precision",
+      "domain_strategy": {
+        "hk_entity": {
+          "primary_tld": ".com / .cn",
+          "registrar": "阿里云 / 腾讯云（如需国内服务器直连与 ICP 备案）；免备案纯展示可用 Cloudflare Pages",
+          "dns_and_hosting": "Cloudflare Pages（免备案全球 CDN，先验证业务）或阿里云/腾讯云静态托管（备案后国内极速）",
+          "notes": "提醒：国内域名放境内服务器必须先办 ICP 备案；初期验证阶段可先用 Cloudflare Pages 零成本上线。"
+        },
+        "general_global": {
+          "primary_tld": ".com",
+          "registrar": "阿里云 / 腾讯云 / Cloudflare Registrar",
+          "dns_and_hosting": "Cloudflare Pages（快速试跑）或国内云托管（已备案）",
+          "notes": "国内 B2B 官网重点放清晰参数表、应用场景、实拍案例与微信/电话一键联系。"
+        }
+      },
+      "email_strategy": {
+        "required": false,
+        "recommended": "国内 B2B 优先企业微信/微信二维码 + 腾讯企业邮箱（免费版可用域名后缀）。"
+      },
+      "channels": [
+        {
+          "id": "wechat_video",
+          "name": "微信视频号 + 公众号（熟人信任与私域转发）",
+          "priority": "P0",
+          "difficulty": "低",
+          "fit_reason": "国内采购老板最习惯直接在微信内转发案例视频与图文报价单。"
+        },
+        {
+          "id": "douyin_b2b",
+          "name": "抖音企业号（工厂实拍 / 工艺揭秘 / 行业避坑）",
+          "priority": "P0",
+          "difficulty": "中",
+          "fit_reason": "国内免费公域流量池最大，适合拍源头工厂车间、承压/质量实测。"
+        },
+        {
+          "id": "1688_store",
+          "name": "1688 / 百度爱采购（搜索型采购入口）",
+          "priority": "P1",
+          "difficulty": "中",
+          "fit_reason": "精准承接有明确规格需求的主动搜索买家。"
+        },
+        {
+          "id": "website",
+          "name": "苹果级极简电子官网/在线画册（替代笨重 PDF）",
+          "priority": "P1",
+          "difficulty": "低（脚手架一键生成）",
+          "fit_reason": "发微信给大客户秒开，手机排版像苹果发布会一样高级，瞬间拉开与传统土味工厂的差距。"
+        }
+      ],
+      "default_roles_4": [
+        {
+          "id": "lead",
+          "title": "总控负责人",
+          "owns": "统筹询盘优先级、派发任务、验收事实口径与内容质量、沉淀行业 SOP。",
+          "write_paths": ["AGENTS.md", "STATE.md", "COMPANY_TRUTH.md", "tasks/", "workflows/", ".byte-os/"]
+        },
+        {
+          "id": "market_leads",
+          "title": "客户与行情情报岗",
+          "owns": "同行定价调研、招投标/工程公开线索整理、客户分级跟进话术与报价单整理。",
+          "write_paths": ["research/", "ledgers/leads.md", "tasks/*/market_leads/"]
+        },
+        {
+          "id": "content_studio",
+          "title": "内容与案例包装岗",
+          "owns": "把一线聊天/施工/出货记录变成专业科普图文、视频号/抖音口播脚本与电子画册文案。",
+          "write_paths": ["content/", "assets/", "tasks/*/content_studio/"]
+        },
+        {
+          "id": "channel_ops",
+          "title": "官网与多平台发布岗",
+          "owns": "维护电子官网、固定浏览器发布公众号/视频号/抖音/1688 草稿并截图验收。",
+          "write_paths": ["site/", "ledgers/content-ledger.md", "tasks/*/channel_ops/"]
+        }
+      ],
+      "starter_workflows": [
+        "把微信客户询盘记录发给总控 → 脱敏提炼《采购避坑指南》→ 输出公众号/视频号图文 + 官网 FAQ",
+        "拍 3 张工厂发货/质检照片 → 生成 1 条 45 秒抖音/视频号实拍口播脚本与封面文字",
+        "收到新报价/新规格 → 更新电子官网与报价参考表"
+      ]
+    },
+    "domestic_b2c": {
+      "label": "国内零售 / 个人品牌 / 知识服务 / 轻电商",
+      "default_languages": ["zh-CN"],
+      "recommended_site": false,
+      "site_preset": "atelier-editorial",
+      "domain_strategy": {
+        "hk_entity": {
+          "primary_tld": ".com",
+          "registrar": "Cloudflare Registrar 或阿里云",
+          "dns_and_hosting": "Cloudflare Pages（个人名片/作品集/产品集合页）",
+          "notes": "国内零售与个体 IP 独立站不是必选项，可作为高端个人品牌主页按需搭建。"
+        },
+        "general_global": {
+          "primary_tld": ".com",
+          "registrar": "Cloudflare Registrar 或阿里云",
+          "dns_and_hosting": "Cloudflare Pages",
+          "notes": "先把小红书/抖音/私域跑出首单转化，再用独立站做品牌背书。"
+        }
+      },
+      "email_strategy": {
+        "required": false,
+        "recommended": "优先微信私域/知识星球/小红书群聊承接，邮箱仅作商务合作备用。"
+      },
+      "channels": [
+        {
+          "id": "xiaohongshu",
+          "name": "小红书（图文笔记 / 痛点测评 / 店铺挂车）",
+          "priority": "P0",
+          "difficulty": "低",
+          "fit_reason": "图文起步门槛最低、搜索转化率极高，最适合一人公司冷启动。"
+        },
+        {
+          "id": "wechat_ecosystem",
+          "name": "公众号 + 视频号 + 知识星球/私域",
+          "priority": "P0",
+          "difficulty": "低",
+          "fit_reason": "深度内容沉淀信任，承接复购与高客单咨询。"
+        },
+        {
+          "id": "douyin",
+          "name": "抖音（口播 / 实测展示 / 橱窗带货）",
+          "priority": "P1",
+          "difficulty": "中",
+          "fit_reason": "放大爆款选题的公域破圈杠杆。"
+        },
+        {
+          "id": "website",
+          "name": "苹果级个人品牌/作品集官网（可选增强项）",
+          "priority": "P2",
+          "difficulty": "低（脚手架一键生成）",
+          "fit_reason": "承接高端合作与系统化案例展示。"
+        }
+      ],
+      "default_roles_4": [
+        {
+          "id": "lead",
+          "title": "总控负责人",
+          "owns": "选题拍板、内容质量把关、任务调度、数据复盘与 SOP 迭代。",
+          "write_paths": ["AGENTS.md", "STATE.md", "COMPANY_TRUTH.md", "tasks/", "workflows/", ".byte-os/"]
+        },
+        {
+          "id": "topic_radar",
+          "title": "选题与用户洞察岗",
+          "owns": "追踪平台爆款结构、整理评论区/私信痛点、每日输出选题卡。",
+          "write_paths": ["research/", "ledgers/leads.md", "tasks/*/topic_radar/"]
+        },
+        {
+          "id": "creator_design",
+          "title": "文案与图文视觉岗",
+          "owns": "生成小红书/公众号/知识星球爆款图文、制作高对比信息图与封面、执行脱敏检查。",
+          "write_paths": ["content/", "assets/", "tasks/*/creator_design/"]
+        },
+        {
+          "id": "publisher_crm",
+          "title": "发布与私域运营岗",
+          "owns": "通过固定浏览器发布平台草稿/定时、回读链接记入台账、整理粉丝咨询跟进草稿。",
+          "write_paths": ["site/", "ledgers/content-ledger.md", "tasks/*/publisher_crm/"]
+        }
+      ],
+      "starter_workflows": [
+        "每天发一段真实工作/客户对话 → 自动提炼选题卡 → 拍板后生成图文+机制图 → 浏览器发小红书/知识星球草稿",
+        "整理粉丝高频提问 → 生成 1 篇深度公众号长文 + 3 条小红书拆条笔记",
+        "产品上新图 → 制作高审美详情卡片与买家答疑清单"
+      ]
+    }
+  },
+  "product_attribute_modifiers": {
+    "high_visual_demo": {
+      "label": "高视觉/强演示属性（服装、家居、美妆、宠物、手工、硬件外观）",
+      "boost_channels": ["tiktok_ig", "xiaohongshu", "youtube", "pinterest_yt_shorts"],
+      "site_preset_override": "consumer-studio",
+      "tip": "优先强调实拍质感、前后对比与 15~30 秒开箱演示，少堆长文字。"
+    },
+    "high_technical_spec": {
+      "label": "强工程参数/工业品属性（建材、防水、机械配件、仪器、工业原料）",
+      "boost_channels": ["website", "linkedin", "youtube"],
+      "site_preset_override": "industrial-precision",
+      "tip": "买家最看重实测数据、构造拆解图、应用场景与工程参考，网站必须有参数对比表与 FAQ。"
+    },
+    "luxury_or_craft": {
+      "label": "轻奢/设计感/定制工艺品（羊绒、珠宝、设计家具、定制礼盒）",
+      "boost_channels": ["website", "tiktok_ig", "xiaohongshu"],
+      "site_preset_override": "atelier-editorial",
+      "tip": "视觉留白要大、克制少字、强调材质细节与工艺叙事，禁止廉价促销弹窗。"
+    }
+  },
+  "session_count_presets": {
+    "3": {
+      "label": "极简 3 会话（1 总控 + 2 全能员工）",
+      "desc": "适合电脑内存较小或纯轻资产个人起步：总控 + 内容情报岗 + 建站发布岗。"
+    },
+    "4": {
+      "label": "推荐 4 会话（1 总控 + 3 专职员工）",
+      "desc": "实战验证的最佳平衡点：职责不打架、上下文不爆、维护负担轻。"
+    },
+    "5": {
+      "label": "进阶 5 会话（1 总控 + 4 专职员工）",
+      "desc": "将图文文案与视觉视频拆开，适合已有稳定素材流、需要高频率日更的成熟一人公司。"
+    }
+  }
+}

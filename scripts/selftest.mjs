@@ -1,0 +1,134 @@
+#!/usr/bin/env node
+// Comprehensive automated self-test for byte-company repository.
+// Tests scaffolding across business modes & session counts, Apple site presets, static gates, and secret leak detection.
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const tmpBase = mkdtempSync(join(tmpdir(), 'byte-company-selftest-'))
+
+const TEST_PROFILES = [
+  {
+    name: 'export_b2b_4_industrial',
+    profile: {
+      company_name: '星盾精密工业有限公司',
+      company_name_en: 'ApexShield',
+      brand_slug: 'apexshield',
+      business_mode: 'export_b2b',
+      product_attribute: 'high_technical_spec',
+      product_summary: 'AISI 316 marine-grade stainless anchors and anti-loosening fastener assemblies for coastal infrastructure.',
+      target_market: 'Europe & Southeast Asia Contractors',
+      languages: ['en', 'zh-CN', 'zh-HK'],
+      session_count: 4,
+      client_harness: 'workbuddy',
+      need_website: true,
+      site_preset: 'industrial-precision',
+      has_hk_entity: true,
+      preferred_domain: 'apexshield.hk',
+      contact_email: 'sales@apexshield.hk',
+      primary_daily_workflow: 'Turn daily WhatsApp buyer Q&A into sanitized English blog posts and LinkedIn drafts.',
+      verified_facts: ['AISI 316 / A4-80 stainless steel', 'Neutral salt spray >= 1000 hours'],
+      pending_facts: ['MOQ table pending confirmation']
+    }
+  },
+  {
+    name: 'export_b2c_3_consumer',
+    profile: {
+      company_name: '晨光家居工作室',
+      company_name_en: 'LumaHome',
+      brand_slug: 'lumahome',
+      business_mode: 'export_b2c',
+      product_attribute: 'high_visual_demo',
+      product_summary: 'Minimalist magnetic desk lamps and modular aluminum cable organizers for home offices.',
+      target_market: 'North America & UK Consumers',
+      languages: ['en', 'zh-CN'],
+      session_count: 3,
+      client_harness: 'workbuddy',
+      need_website: true,
+      site_preset: 'consumer-studio',
+      has_hk_entity: false,
+      preferred_domain: 'lumahome.co',
+      contact_email: 'support@lumahome.co',
+      primary_daily_workflow: 'Clean factory product photos into English feature cards and upload draft listings.',
+      verified_facts: ['CNC anodized aluminum body', 'USB-C 5V low-voltage input'],
+      pending_facts: ['FCC ID record to upload']
+    }
+  },
+  {
+    name: 'domestic_b2c_5_atelier',
+    profile: {
+      company_name: '素织羊绒工坊',
+      company_name_en: 'Suzhi Atelier',
+      brand_slug: 'suzhi-atelier',
+      business_mode: 'domestic_b2c',
+      product_attribute: 'luxury_or_craft',
+      product_summary: '内蒙古精梳纯山羊绒围巾与极简针织单品，小批量手作直供。',
+      target_market: '国内一二线城市注重材质的品质消费者',
+      languages: ['zh-CN'],
+      session_count: 5,
+      client_harness: 'workbuddy',
+      need_website: true,
+      site_preset: 'atelier-editorial',
+      has_hk_entity: false,
+      preferred_domain: 'suzhiatelier.com',
+      contact_email: 'hello@suzhiatelier.com',
+      primary_daily_workflow: '每日把客户私信问答整理成小红书避坑图文与公众号长文草稿。',
+      verified_facts: ['100% 内蒙古山羊绒纱线'],
+      pending_facts: ['最新质检批次编号']
+    }
+  }
+]
+
+function runNode(scriptRel, args = []) {
+  return execFileSync(process.execPath, [join(REPO_ROOT, scriptRel), ...args], {
+    encoding: 'utf8',
+    stdio: 'pipe'
+  })
+}
+
+try {
+  // 1) Test domain checker in offline deterministic mode
+  const domOut = runNode('scripts/domain-check.mjs', ['apexshield', '--hk', 'true', '--offline'])
+  if (!domOut.includes('apexshield.hk') || !domOut.includes('HKDNR')) {
+    throw new Error('domain-check.mjs output missing expected HKDNR recommendation')
+  }
+  console.log('[PASS] domain-check.mjs offline verification')
+
+  // 2) Test all 3 profiles end-to-end through scaffold -> site check -> gate check
+  for (const tc of TEST_PROFILES) {
+    const dir = join(tmpBase, tc.name)
+    mkdirSync(dir, { recursive: true })
+    const pFile = join(dir, 'input-profile.json')
+    writeFileSync(pFile, JSON.stringify(tc.profile, null, 2), 'utf8')
+
+    runNode('scripts/scaffold-company.mjs', ['--profile', pFile, '--target', dir])
+    runNode('scripts/gate-check.mjs', ['--project', dir, '--stage', 'stage3'])
+    runNode('scripts/gate-check.mjs', ['--project', dir, '--stage', 'stage5'])
+
+    // Add a decomposed workflow SOP + sample E2E receipt to verify full stage all gate
+    writeFileSync(join(dir, 'workflows/daily-primary.md'), '# Daily Primary SOP\n\nVerified workflow.\n', 'utf8')
+    mkdirSync(join(dir, 'tasks/E2E-VERIFY-001/lead'), { recursive: true })
+    writeFileSync(join(dir, 'tasks/E2E-VERIFY-001/lead/receipt.md'), '# E2E Receipt\n\nStatus: verified\n', 'utf8')
+    runNode('scripts/gate-check.mjs', ['--project', dir, '--stage', 'all'])
+    console.log(`[PASS] ${tc.name} (scaffold + Apple site build + check-build + full gate-check)`)
+  }
+
+  // 3) Negative security test: gate-check MUST fail (exit 2) when a plaintext secret is introduced
+  const leakDir = join(tmpBase, TEST_PROFILES[0].name)
+  writeFileSync(join(leakDir, 'leaked.md'), 'api_key = sk-1234567890abcdef1234567890abcdef\n', 'utf8')
+  let blocked = false
+  try {
+    runNode('scripts/gate-check.mjs', ['--project', leakDir, '--stage', 'stage3'])
+  } catch (err) {
+    if (err.status === 2 && String(err.stdout).includes('SECURITY')) blocked = true
+  }
+  if (!blocked) throw new Error('gate-check.mjs failed to block plaintext API key leak!')
+  console.log('[PASS] negative security gate blocks plaintext credentials')
+
+  console.log('\nALL SELFTESTS PASSED.')
+} finally {
+  rmSync(tmpBase, { recursive: true, force: true })
+}
