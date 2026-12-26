@@ -25,12 +25,13 @@ echo "SOLO_ROOT=$SOLO_ROOT"
 | 用户大概说什么（自然语言） | 加载哪份参考 | 立即执行什么 |
 | --- | --- | --- |
 | “帮我从零搭一人公司 / 做外贸/内销/批发” | [访谈问卷](references/questionnaire.md) + 下方 7 阶段流程 | 分 2 轮提问 → 查 `routing-matrix.json` → `workbuddy-project.mjs` + `scaffold-company.mjs` |
-| “帮我建多会话协作 / 设 4 个员工 / 怎么派单” | [多会话协作部署](references/team-deploy.md) | 按需调用外部 `byte-skills`（或 WorkBuddy 共享目录双模）并生成 `roles/` 与 `ONBOARDING.md` |
+| “帮我建多会话协作 / 设 4 个员工 / 怎么派单” | [多会话协作部署](references/team-deploy.md) | 跑 `workbuddy-dispatch.mjs init-team` / 三模派单（`subagent-api` / `workbuddy-ui` / `handoff`）与 `verify` 独立验单 |
 | “帮我准备固定浏览器 / 要登哪些账号” | [固定浏览器与账号托管](references/browser-auth.md) | 跑 `browser-init.mjs` → 按蓝图出 P0→P1 登录打卡表 → 人工登录后截图核验 |
-| “帮我做一个苹果风官网 / 改产品内容 / 换皮肤” | [苹果级独立站设计包](references/apple-site.md) | 只改 `site/site.config.mjs`（数据+`preset`/`themeOverrides`）和 `site/assets/photos/`，严禁改动排版动效源码 → `build.mjs` → `check-build.mjs` → `qa-playwright.mjs` |
-| “帮我取名查域名 / 配 Cloudflare / 搞企业邮箱” | [域名、CF 与邮箱](references/domain-cloudflare.md) | 跑 `domain-check.mjs` → HKDNR/CF/GoDaddy 推荐 → Cloudflare Pages CI + SPF/DKIM/DMARC |
+| “帮我做一个苹果风官网 / 改产品内容 / 换皮肤 / 压实拍图” | [苹果级独立站设计包](references/apple-site.md) | 改 `site/site.config.mjs` 与 `assets/photos/`（先跑 `optimize-photos.mjs`），禁改排版源码 → 用 `repair-runner.mjs` 跑构建与视觉验收 |
+| “把这篇文章/问答总结发到独立站” | [苹果级独立站设计包](references/apple-site.md) | 用 `add-insight.mjs --site <dir>/site --json <article.json>` 安全写入并自动重建验收（禁手改 JS） |
+| “帮我取名查域名 / 配 Cloudflare / 体检线上域名邮箱” | [域名、CF 与邮箱](references/domain-cloudflare.md) | 买前 `domain-check.mjs` → 买后 CF `Full (strict)` + Pages → 跑 `site-live-check.mjs` 查 HTTPS/安全头/MX/SPF/DKIM/DMARC |
 | “把【某种日常工作】做成自动流程 / 发博客/上架/找客户” | [通用任务拆解器](references/taskflow-decomposer.md) | 用 5 步通用拆解公式动态生成 `workflows/<slug>.md`（默认草稿模式 + 机械验收） |
-| “跑个真实样例测试 / 刚才报错了怎么办” | [防甩锅自愈循环](references/repair-loop.md) | 先判 L1/L2/L3，L1 内部修 3–5 轮重跑，最后用 `gate-check.mjs --stage all` 验收 |
+| “跑个真实样例测试 / 刚才报错了怎么办” | [防甩锅自愈循环](references/repair-loop.md) | 用 `repair-runner.mjs` 强制留痕 `.opc/repair-log.json`，L1 内部修 3–4 轮重跑，最后用 `gate-check.mjs --stage all` 验收 |
 | “体检一下” | — | 跑 `gate-check.mjs --project <dir> --stage all` + 检查浏览器与协作状态，5 行汇报 |
 | “今天干什么” | — | 读 `STATE.md`、`ledgers/*.md` 与 `tasks/`，推荐今日最高优先级 3 件事等拍板 |
 

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)))
 
-const EXPECTED = ['index.html', 'products.html', 'compare.html', 'cases.html', 'support.html', 'about.html', 'contact.html', '404.html']
+const EXPECTED = ['index.html', 'products.html', 'compare.html', 'cases.html', 'support.html', 'about.html', 'privacy.html', 'contact.html', '404.html']
 const FORBIDDEN_PATTERNS = [
   { re: /\bLorem ipsum\b/i, msg: 'Contains Lorem ipsum placeholder' },
   { re: /\bTODO\b|\bTBD\b|\bFIXME\b/, msg: 'Contains unfinished TODO/TBD marker' },
@@ -50,6 +50,19 @@ for (const page of EXPECTED) {
     fail(page, `i18n attribute mismatch (en=${enCount}, cn=${cnCount}, hk=${hkCount})`)
   }
 
+  if (page !== '404.html') {
+    const ldMatch = src.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)
+    if (!ldMatch) {
+      fail(page, 'Missing application/ld+json structured data')
+    } else {
+      try {
+        JSON.parse(ldMatch[1].replaceAll('<\\/', '</'))
+      } catch (err) {
+        fail(page, `Invalid JSON-LD structured data: ${err.message}`)
+      }
+    }
+  }
+
   for (const { re, msg } of FORBIDDEN_PATTERNS) {
     if (re.test(src)) fail(page, msg)
   }
@@ -67,7 +80,7 @@ for (const page of EXPECTED) {
   }
 }
 
-for (const metaFile of ['sitemap.xml', 'robots.txt', 'desk/screen.css', 'desk/client.js']) {
+for (const metaFile of ['sitemap.xml', 'robots.txt', 'favicon.svg', 'assets/generated/og-card.svg', '_headers', '_redirects', 'desk/screen.css', 'desk/client.js']) {
   if (!existsSync(metaFile) || statSync(metaFile).size === 0) {
     fail(metaFile, 'Missing or empty required build artifact')
   }

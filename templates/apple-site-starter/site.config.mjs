@@ -30,6 +30,22 @@ export default {
 
   languages: ['en', 'zh-CN', 'zh-HK'],
 
+  // 可选生产基础设施配置（保持 null 则完全不渲染额外脚本或卡片，填了即自动生效）
+  analytics: {
+    cloudflareBeaconToken: null
+  },
+
+  channels: {
+    whatsapp: null,
+    wechat: null,
+    bookingUrl: null
+  },
+
+  legal: {
+    entityName: null,
+    retentionNote: null
+  },
+
   hero: {
     eyebrow: 'AISI 316 Marine Grade · Custom CNC|AISI 316 船用級不鏽鋼 · 來圖定制|AISI 316 船用级不锈钢 · 来图定制',
     title: 'Built to hold where salt never stops.|直面高鹽腐蝕，依然穩固如初。|直面高盐腐蚀，依然稳固如初。',

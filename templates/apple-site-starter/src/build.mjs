@@ -80,6 +80,7 @@ const TITLES = {
   cases: 'Applications|應用與文章|应用与文章',
   support: 'Support|技術支援|技术支持',
   about: 'About|關於我們|关于我们',
+  privacy: 'Privacy & Terms|隱私與條款|隐私与条款',
   contact: 'Contact|聯絡我們|联系我们',
   '404': 'Page Not Found|找不到頁面|找不到页面'
 }
@@ -182,7 +183,7 @@ const TOPICS = [
   ]
 ]
 
-const groupFor = page => (page === 'compare' ? 'products' : page === 'index' ? 'products' : page)
+const groupFor = page => (page === 'compare' ? 'products' : page === 'index' ? 'products' : page === 'privacy' ? 'about' : page)
 
 function masthead(page) {
   const flyouts = TOPICS.map(
@@ -261,7 +262,7 @@ function footer(page) {
     ['Applications|應用場景|应用场景', [['cases.html', TITLES.cases], ...config.scenarios.slice(0, 3).map(sc => ['cases.html#scenarios', sc.title])]],
     ['Insights|工程洞察|工程洞察', (config.insights || []).slice(0, 3).map(it => ['cases.html#insights', it.title])],
     ['Support|技術支援|技术支持', [['support.html', TITLES.support], ['support.html#strength', 'Verified Metrics|關鍵指標|关键指标'], ['support.html#faq', 'FAQs|常見問題|常见问题']]],
-    ['Company|公司與聯絡|公司与联系', [['about.html', TITLES.about], ['contact.html', TITLES.contact], [`mailto:${email}`, email]]]
+    ['Company|公司與聯絡|公司与联系', [['about.html', TITLES.about], ['contact.html', TITLES.contact], ['privacy.html', TITLES.privacy], [`mailto:${email}`, email]]]
   ]
   return `<footer class="directory-foot">
   <div class="shell">
@@ -642,6 +643,22 @@ function renderAbout() {
 
 function renderContact() {
   const email = esc(config.brand.email)
+  const ch = config.channels || {}
+  const waRaw = String(ch.whatsapp || '').trim()
+  const waHref = waRaw ? (/^https?:\/\//i.test(waRaw) ? waRaw : `https://wa.me/${waRaw.replace(/\D+/g, '')}`) : ''
+  const wechatId = String(ch.wechat || '').trim()
+  const bookingHref = /^https?:\/\//i.test(String(ch.bookingUrl || '').trim()) ? String(ch.bookingUrl).trim() : ''
+  const hasExtraChannels = Boolean(waHref || wechatId || bookingHref)
+
+  const channelBlock = hasExtraChannels
+    ? `<div class="card" style="margin-top:16px">
+        <span class="card-badge">${tx('Direct Channels|其他直連管道|其他直连渠道')}</span>
+        ${waHref ? `<p style="margin-top:10px"><a class="btn btn-ghost" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">${tx('Chat on WhatsApp|WhatsApp 直接溝通|WhatsApp 直接沟通')}</a></p>` : ''}
+        ${wechatId ? `<p style="margin-top:10px;color:var(--muted)">${tx('WeChat ID|微信號|微信号')}: <code>${esc(wechatId)}</code></p>` : ''}
+        ${bookingHref ? `<p style="margin-top:10px"><a class="btn btn-ghost" href="${esc(bookingHref)}" target="_blank" rel="noopener noreferrer">${tx('Schedule a Call|預約線上會議|预约线上会议')}</a></p>` : ''}
+      </div>`
+    : ''
+
   return `<section class="shell block">
   <div class="contact-grid">
     <div>
@@ -653,6 +670,7 @@ function renderContact() {
         <h3><a href="mailto:${email}">${email}</a></h3>
         ${p(config.brand.location)}
       </div>
+      ${channelBlock}
     </div>
 
     <div id="brief-composer" class="card" data-email="${email}">
@@ -695,6 +713,43 @@ function renderContact() {
 </section>`
 }
 
+function renderPrivacy() {
+  const entityEn = esc(config.legal?.entityName || config.brand.nameEn)
+  const entityZh = esc(config.brand.nameZh || entityEn)
+  const entityHk = esc(config.brand.nameHk || entityZh)
+  const email = esc(config.brand.email)
+  const retention = config.legal?.retentionNote
+  return `<section class="shell block">
+  <div style="max-width:760px">
+    ${p('Privacy & Legal Notice|隱私聲明與法律條款|隐私声明与法律条款', 'overline')}
+    ${h(1, 'Zero tracking by default.|預設零追蹤的純靜態官網。|默认零追踪的纯静态官网。', 'display')}
+    ${p(
+      retention ||
+        `This static site operated by ${entityEn} sets no advertising or cross-site tracking cookies. Language and light/dark appearance preferences are stored locally in your browser only.|本網站由 ${entityHk} 營運，屬純靜態網站，預設不寫入任何廣告或跨站追蹤 Cookie。語言與日夜主題偏好僅儲存在您的本機瀏覽器中。|本网站由 ${entityZh} 运营，属纯静态网站，默认不写入任何广告或跨站追踪 Cookie。语言与日夜主题偏好仅保存在您的本地浏览器中。`,
+      'lead'
+    )}
+  </div>
+  <div class="card-grid" style="margin-top:32px">
+    <article class="card">
+      <span class="card-badge">01</span>
+      ${h(3, 'Enquiry Data Handling|詢盤資料使用|询盘资料使用')}
+      ${p(`When you send an email to ${email} or contact us via a listed business channel, your message details are used strictly to evaluate technical fit, provide samples, or prepare quotations.|當您發送電郵至 ${email} 或透過頁內公開商務管道聯繫時，相關資訊僅用於規格對接、寄樣或報價回覆。|当您发送邮件至 ${email} 或通过页内公开商务渠道联系时，相关信息仅用于规格对接、寄样或报价回复。`)}
+    </article>
+    <article class="card">
+      <span class="card-badge">02</span>
+      ${h(3, 'Verified Specifications|參數與事實口徑|参数与事实口径')}
+      ${p('Published metrics correspond to documented inspection baselines; final project quantities, lead time, and commercial terms are confirmed directly in writing.|站內公開指標對應已核實批次基準；具體項目數量、交期與商務條款均以雙方書面報價為準。|站内公开指标对应已核实批次基准；具体项目数量、交期与商务条款均以双方书面报价为准。')}
+    </article>
+    <article class="card">
+      <span class="card-badge">03</span>
+      ${h(3, 'Contact & Deletion Requests|資料查閱與刪除|资料查阅与删除')}
+      ${p(`To update or delete prior enquiry correspondence, email ${email} with your company name and request details.|如需查詢、更正或刪除過往詢盤郵件記錄，請直接聯繫 ${email}。|如需查询、更正或删除过往询盘邮件记录，请直接联系 ${email}。`)}
+    </article>
+  </div>
+</section>
+<div id="contact-band">${discussionBand(config.brand)}</div>`
+}
+
 function render404() {
   return `<section class="shell block" style="text-align:center;min-height:52svh;display:grid;place-content:center">
   ${p('404', 'overline')}
@@ -711,6 +766,7 @@ const RENDERERS = {
   cases: renderCases,
   support: renderSupport,
   about: renderAbout,
+  privacy: renderPrivacy,
   contact: renderContact,
   '404': render404
 }
@@ -718,6 +774,71 @@ const RENDERERS = {
 const cssHash = createHash('sha256').update(readFileSync('desk/screen.css')).digest('hex').slice(0, 10)
 const jsHash = createHash('sha256').update(readFileSync('desk/client.js')).digest('hex').slice(0, 10)
 const base = config.brand.domain.replace(/\/+$/, '') + '/'
+const shortBrandEn = config.brand.shortNameEn || config.brand.nameEn
+const monoInitial = (shortBrandEn.replace(/[^A-Za-z0-9]/g, '').slice(0, 1) || 'S').toUpperCase()
+
+// Generate brand SVG favicon & 1200x630 OpenGraph social preview card
+writeFileSync(
+  'favicon.svg',
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#08090a"/><circle cx="32" cy="32" r="20" fill="none" stroke="${esc(accentHex)}" stroke-width="2.5"/><text x="32" y="40" text-anchor="middle" fill="#f5f5f7" font-family="-apple-system,Helvetica Neue,sans-serif" font-size="26" font-weight="600">${esc(monoInitial)}</text></svg>\n`,
+  'utf8'
+)
+
+writeFileSync(
+  'assets/generated/og-card.svg',
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><defs><pattern id="og-grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M 48 0 L 0 0 0 48" fill="none" stroke="rgba(148,163,184,0.12)" stroke-width="1"/></pattern></defs><rect width="1200" height="630" fill="#08090a"/><rect width="1200" height="630" fill="url(#og-grid)"/><rect x="84" y="96" width="56" height="4" rx="2" fill="${esc(accentHex)}"/><text x="84" y="156" fill="${esc(accentHex)}" font-family="-apple-system,Helvetica Neue,sans-serif" font-size="22" font-weight="600" letter-spacing="1.8">${esc(shortBrandEn.toUpperCase())}</text><text x="84" y="290" fill="#f5f5f7" font-family="-apple-system,Helvetica Neue,sans-serif" font-size="58" font-weight="700" letter-spacing="-1.5">${esc(config.brand.nameEn.slice(0, 36))}</text><text x="84" y="365" fill="#b8bbbe" font-family="-apple-system,Helvetica Neue,sans-serif" font-size="26">${esc(words(config.brand.tagline)[0].slice(0, 74))}</text><text x="84" y="534" fill="#94a3b8" font-family="ui-monospace,Menlo,monospace" font-size="20">${esc(config.brand.domain.replace(/^https?:\/\//, ''))} · ${esc(config.brand.email)}</text></svg>\n`,
+  'utf8'
+)
+
+function buildJsonLd(page) {
+  const org = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: config.brand.nameEn,
+    url: base,
+    email: config.brand.email,
+    description: words(config.brand.tagline)[0]
+  }
+  const graph = [org]
+  if (page === 'products' && Array.isArray(config.products) && config.products.length) {
+    graph.push({
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: `${config.brand.nameEn} Products`,
+      itemListElement: config.products.map((pr, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        item: {
+          '@type': 'Product',
+          name: words(pr.name)[0],
+          description: words(pr.summary)[0],
+          material: pr.material || 'Verified Grade'
+        }
+      }))
+    })
+  }
+  if ((page === 'support' || page === 'index') && Array.isArray(config.faqs) && config.faqs.length) {
+    graph.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: config.faqs.map(([q, a]) => ({
+        '@type': 'Question',
+        name: words(q)[0],
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: words(a)[0]
+        }
+      }))
+    })
+  }
+  const raw = JSON.stringify(graph.length === 1 ? graph[0] : graph).replaceAll('</', '<\\/')
+  return `<script type="application/ld+json">${raw}</script>`
+}
+
+const cfBeaconToken = String(config.analytics?.cloudflareBeaconToken || '').trim()
+const analyticsSnippet = cfBeaconToken
+  ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${esc(JSON.stringify({ token: cfBeaconToken }))}'></script>`
+  : ''
 
 const themeOverrideCss =
   config.themeOverrides?.accentDark || config.themeOverrides?.accentLight
@@ -730,6 +851,7 @@ const searchIndexPayload = JSON.stringify([
   { url: 'cases.html', title: words(TITLES.cases), keywords: 'applications insights blog cases 案例 文章' },
   { url: 'support.html', title: words(TITLES.support), keywords: 'support faq email sample 技术 支持 样品' },
   { url: 'about.html', title: words(TITLES.about), keywords: 'about company pillars 公司 原则' },
+  { url: 'privacy.html', title: words(TITLES.privacy), keywords: 'privacy legal gdpr terms 隐私 条款' },
   { url: 'contact.html', title: words(TITLES.contact), keywords: 'contact email quote sample 联系 报价 邮件' },
   ...config.products.map(pr => ({ url: `products.html#prod-${pr.id}`, title: words(pr.name), keywords: `${pr.material} ${pr.sizeRange}` }))
 ])
@@ -746,6 +868,7 @@ for (const [page, render] of Object.entries(RENDERERS)) {
   const fullCn = esc(`${shortCn}｜${tCn}`)
   const desc = esc(words(config.brand.tagline)[0])
   const canonical = base + (page === 'index' ? '' : `${page}.html`)
+  const ogImg = `${base}assets/generated/og-card.svg`
 
   const html = `<!doctype html>
 <html lang="${esc(langs[0])}" data-preset="${esc(preset)}" data-langs="${esc(langs.join(','))}">
@@ -753,17 +876,23 @@ for (const [page, render] of Object.entries(RENDERERS)) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   ${page === '404' ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(canonical)}">`}
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <meta name="theme-color" content="#08090a">
   <meta name="description" content="${desc}">
   <meta property="og:title" content="${fullEn}">
   <meta property="og:description" content="${desc}">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="${esc(canonical)}">
+  <meta property="og:image" content="${esc(ogImg)}">
+  <meta name="twitter:card" content="summary_large_image">
   <title data-en="${fullEn}" data-hk="${fullHk}" data-cn="${fullCn}">${fullEn}</title>
   ${prePaintScript}
   ${themeOverrideCss}
   <link rel="stylesheet" href="desk/screen.css?v=${cssHash}">
+  ${page === '404' ? '' : buildJsonLd(page)}
   <script>window.__SITE_SEARCH__=${searchIndexPayload};</script>
   <script src="desk/client.js?v=${jsHash}" defer></script>
+  ${analyticsSnippet}
 </head>
 <body id="top" data-page="${esc(page)}">
 ${masthead(page)}
@@ -787,4 +916,14 @@ writeFileSync(
   'utf8'
 )
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${base}sitemap.xml\n`, 'utf8')
+writeFileSync(
+  '_headers',
+  `/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n\n/desk/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n`,
+  'utf8'
+)
+writeFileSync(
+  '_redirects',
+  `# Canonical paths and friendly shortcuts (${config.brand.domain.replace(/^https?:\/\//, '')})\n/home / 301\n/faq /support.html#faq 301\n/blog /cases.html#insights 301\n`,
+  'utf8'
+)
 console.log(`Built ${Object.keys(RENDERERS).length - 1} flagship pages + 404 (preset=${preset}).`)

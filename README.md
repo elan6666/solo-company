@@ -81,12 +81,12 @@ flowchart LR
 
 脚手架位于 [`templates/apple-site-starter/`](templates/apple-site-starter/)，全面脱敏抽离自真实外贸旗舰官网：
 
-1. **排版与动效全面锁定，Agent 只做配置微调**：全站 7 个内容页 + `404.html` 的排版栅格、52px 磨砂顶栏 Flyout 导航、站内三语搜索弹窗、`IntersectionObserver` 渐显、视差缩放与 `compare.html` 交互换列已全部固化在 `desk/screen.css`、`desk/client.js` 与 `src/build.mjs`。用户的 Agent **无需手写任何 CSS/JS 动效**，只需修改 `site.config.mjs`（支持 `preset` 三套皮肤 + `themeOverrides` 主色微调、`shortNameZh` 小屏短名）并往 `assets/photos/` 放实拍图。
-2. **6 大专业设计维度开箱内置**：昼夜自适应切换（07:00 浅 / 19:00 深 + `.day-pair` 图组）、中英繁光学排版与负字距紧排、全宽视觉视差 Billboard、2×2 双联大图网格、Keynote 居中 Hero 与交互式产品拆解台、横向场景画廊、交互对比矩阵、Support 支援页与手风琴 FAQ。
-3. **零外部框架依赖 + Cloudflare Pages 免费上线**：纯 Node.js 生成独立静态 HTML/CSS/JS + 内容哈希缓存 + `sitemap.xml`，推送 GitHub 自动通过 `.github/workflows/pages.yml` 部署到全球 CDN。
+1. **排版与动效全面锁定，Agent 只做配置微调**：全站 8 个内容页（含 `privacy.html` 零追踪隐私条款页）+ `404.html` 的排版栅格、52px 磨砂顶栏 Flyout 导航、站内三语搜索弹窗、`IntersectionObserver` 渐显、视差缩放与 `compare.html` 交互换列已全部固化在 `desk/screen.css`、`desk/client.js` 与 `src/build.mjs`。用户的 Agent **无需手写任何 CSS/JS 动效**，只需修改 `site.config.mjs`（支持 `preset` 三套皮肤、`themeOverrides` 主色微调、`shortNameZh` 小屏短名、可选 `analytics.cloudflareBeaconToken` 零 Cookie 统计与 `channels` WhatsApp/微信/预约直连），并可用 `tools/optimize-photos.mjs` 一键压缩实拍大图、`scripts/add-insight.mjs` 安全发博客。
+2. **6 大专业设计维度 + 生产上线基建开箱内置**：昼夜自适应切换（07:00 浅 / 19:00 深 + `.day-pair` 图组）、中英繁光学排版与负字距紧排、全宽视觉视差 Billboard、2×2 双联大图网格、Keynote 居中 Hero 与交互式产品拆解台、横向场景画廊、交互对比矩阵、Support 支援页、手风琴 FAQ、以及自动生成的 `_headers` 安全头、`_redirects`、`favicon.svg`、`og-card.svg` 与 `Organization / ItemList / FAQPage` JSON-LD 结构化数据。
+3. **零外部框架依赖 + Cloudflare Pages 免费上线**：纯 Node.js 生成独立静态产物 + `sitemap.xml`，推送 GitHub 自动通过 `.github/workflows/pages.yml` 部署到全球 CDN，并可运行 `scripts/site-live-check.mjs` 一键核验线上 HTTPS、安全头、`robots/sitemap` 与企业邮箱 `MX / SPF / DKIM / DMARC`。
 4. **双道硬验收门禁**：
-   - `node tools/check-build.mjs`：拦截重复 ID、断链、多语言数量不齐、脱敏残留，以及 `TODO / Lorem ipsum / undefined / @qq.com` 等脏内容；
-   - `node tools/qa-playwright.mjs --screenshots`：在桌面 `1440×900`、平板 `820×1180`、手机 `390×844` / `320×667`、浅深色与中英文下真实渲染检查 11 组视口与 6 项实时交互（Flyout/搜索/昼夜/语言/Tab/Compare换列），验证 0 溢出、0 裂图、0 告警。
+   - `node tools/check-build.mjs`：拦截重复 ID、断链、多语言数量不齐、JSON-LD 异常、脱敏残留，以及 `TODO / Lorem ipsum / undefined / @qq.com` 等脏内容；
+   - `node tools/qa-playwright.mjs --screenshots`：在桌面 `1440×900`、平板 `820×1180`、手机 `390×844` / `320×667`、浅深色与中英文下真实渲染检查 12 组视口与 6 项实时交互（Flyout/搜索/昼夜/语言/Tab/Compare换列），验证 0 溢出、0 裂图、0 告警。
 
 ---
 
@@ -100,10 +100,15 @@ solo-company/
 ├── templates/
 │   ├── business-matrices/           # 四象限渠道/岗位路由矩阵 + company-profile Schema
 │   ├── company-workspace/           # 防甩锅协议、交接卡模板与示例画像
-│   └── apple-site-starter/          # 通用苹果级静态官网脚手架 + Playwright QA + CF Pages CI
+│   └── apple-site-starter/          # 通用苹果级静态官网脚手架 + optimize-photos + Playwright QA + CF Pages CI
 ├── scripts/
+│   ├── workbuddy-project.mjs        # 自动识别 ~/WorkBuddy 并创建/绑定一人公司工作区
 │   ├── scaffold-company.mjs         # 一键生成多会话工作区 + 独立站初始化
-│   ├── domain-check.mjs             # RDAP + DNS 在线查域名可用性与注册商建议
+│   ├── workbuddy-dispatch.mjs       # 三模跨对话派单与独立验单（handoff / subagent-api / workbuddy-ui）
+│   ├── add-insight.mjs              # 博客/洞察安全上站器（自动校验英文纯度 + 失败自动回滚）
+│   ├── repair-runner.mjs            # 代码级 L1/L3 自愈执行包装器（强制记录 .opc/repair-log.json）
+│   ├── domain-check.mjs             # RDAP + DNS + HKIRC whois 在线查域名可用性与注册商建议
+│   ├── site-live-check.mjs          # 已上线域名 HTTPS、安全头、SEO 文件与企业邮箱 MX/SPF/DKIM/DMARC 体检
 │   ├── browser-init.mjs             # 独立 Profile 固定公司浏览器拉起/检查
 │   ├── gate-check.mjs               # 全阶段机械硬门禁（exit 0 才算过关，含凭据防泄露扫描）
 │   └── selftest.mjs                 # 自动化端到端回归测试

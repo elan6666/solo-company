@@ -136,22 +136,101 @@ try {
     writeFileSync(pFile, JSON.stringify(tc.profile, null, 2), 'utf8')
 
     runNode('scripts/scaffold-company.mjs', ['--profile', pFile, '--target', dir])
-    if (!existsSync(join(dir, 'site/support.html'))) {
-      throw new Error(`${tc.name} missing generated site/support.html flagship page`)
+    for (const reqPage of ['site/support.html', 'site/privacy.html', 'site/_headers', 'site/_redirects', 'site/favicon.svg', 'site/assets/generated/og-card.svg']) {
+      if (!existsSync(join(dir, reqPage))) {
+        throw new Error(`${tc.name} missing generated ${reqPage} flagship artifact`)
+      }
+    }
+    const indexHtml = readFileSync(join(dir, 'site/index.html'), 'utf8')
+    if (!indexHtml.includes('application/ld+json')) {
+      throw new Error(`${tc.name} site/index.html missing JSON-LD structured data`)
     }
     const genCfg = readFileSync(join(dir, 'site/site.config.mjs'), 'utf8')
-    if (!genCfg.includes('"shortNameZh"') || !genCfg.includes('"billboards"') || !genCfg.includes('"duets"')) {
-      throw new Error(`${tc.name} site.config.mjs missing flagship fields (shortNameZh/billboards/duets)`)
+    if (!genCfg.includes('"shortNameZh"') || !genCfg.includes('"billboards"') || !genCfg.includes('"duets"') || !genCfg.includes('"channels"')) {
+      throw new Error(`${tc.name} site.config.mjs missing flagship fields`)
     }
     runNode('scripts/gate-check.mjs', ['--project', dir, '--stage', 'stage3'])
     runNode('scripts/gate-check.mjs', ['--project', dir, '--stage', 'stage5'])
 
-    // Add a decomposed workflow SOP + sample E2E receipt to verify full stage all gate
+    // Add a decomposed workflow SOP + test workbuddy-dispatch handoff + verify
     writeFileSync(join(dir, 'workflows/daily-primary.md'), '# Daily Primary SOP\n\nVerified workflow.\n', 'utf8')
-    mkdirSync(join(dir, 'tasks/E2E-VERIFY-001/lead'), { recursive: true })
+    const dispatchOut = runNode('scripts/workbuddy-dispatch.mjs', [
+      'dispatch',
+      '--project',
+      dir,
+      '--task',
+      'E2E-VERIFY-001',
+      '--role',
+      'lead',
+      '--title',
+      'Verify workflow delivery',
+      '--brief',
+      'Verify workspace delivery artifacts.',
+      '--mode',
+      'handoff'
+    ])
+    if (!dispatchOut.includes('"status": "dispatched"')) {
+      throw new Error(`${tc.name} workbuddy-dispatch handoff failed`)
+    }
     writeFileSync(join(dir, 'tasks/E2E-VERIFY-001/lead/receipt.md'), '# E2E Receipt\n\nStatus: verified\n', 'utf8')
+    const verifyOut = runNode('scripts/workbuddy-dispatch.mjs', ['verify', '--project', dir, '--task', 'E2E-VERIFY-001', '--role', 'lead'])
+    if (!verifyOut.includes('"verified": true')) {
+      throw new Error(`${tc.name} workbuddy-dispatch verify failed`)
+    }
     runNode('scripts/gate-check.mjs', ['--project', dir, '--stage', 'all'])
-    console.log(`[PASS] ${tc.name} (scaffold + Apple site build + check-build + full gate-check)`)
+    console.log(`[PASS] ${tc.name} (scaffold + Apple site prod artifacts + dispatch/verify + gate-check)`)
+  }
+
+  // 2b) Test add-insight.mjs (valid publish + invalid TODO rollback), repair-runner.mjs, site-live-check --offline & optimize-photos --dry-run
+  {
+    const sampleDir = join(tmpBase, TEST_PROFILES[0].name)
+    const addOut = runNode('scripts/add-insight.mjs', [
+      '--site',
+      join(sampleDir, 'site'),
+      '--title',
+      'Sample Batch Testing Protocol|樣品批次檢測規範|样品批次检测规范',
+      '--summary',
+      'Standard verification checklist before bulk coastal delivery.|發貨前的標準鹽霧與批次核驗清單。|发货前的标准盐雾与批次核验清单。',
+      '--allow-example'
+    ])
+    if (!addOut.includes('"status": "ok"')) throw new Error('add-insight.mjs valid insert failed')
+    const casesHtml = readFileSync(join(sampleDir, 'site/cases.html'), 'utf8')
+    if (!casesHtml.includes('Sample Batch Testing Protocol')) throw new Error('cases.html did not render newly added insight')
+
+    let insightBlocked = false
+    try {
+      runNode('scripts/add-insight.mjs', [
+        '--site',
+        join(sampleDir, 'site'),
+        '--title',
+        'Bad TODO Title|錯|错',
+        '--summary',
+        'Invalid pending text.'
+      ])
+    } catch {
+      insightBlocked = true
+    }
+    if (!insightBlocked) throw new Error('add-insight.mjs failed to block TODO placeholder')
+
+    const repPass = runNode('scripts/repair-runner.mjs', ['--project', sampleDir, '--step', 'selftest-ok', '--', process.execPath, '-e', 'process.exit(0)'])
+    if (repPass === null) throw new Error('repair-runner ok failed')
+    let repBlocked = false
+    try {
+      execFileSync(process.execPath, [join(REPO_ROOT, 'scripts/repair-runner.mjs'), '--project', sampleDir, '--step', 'selftest-fail', '--', process.execPath, '-e', 'console.error("BUILD CHECK FAILED"); process.exit(1)'], {
+        encoding: 'utf8',
+        stdio: 'pipe'
+      })
+    } catch (err) {
+      if (String(err.stderr).includes('MUST_SELF_REPAIR_DO_NOT_ESCALATE')) repBlocked = true
+    }
+    if (!repBlocked) throw new Error('repair-runner failed to emit MUST_SELF_REPAIR_DO_NOT_ESCALATE directive')
+
+    const liveOff = runNode('scripts/site-live-check.mjs', ['--domain', 'example.com', '--offline'])
+    if (!liveOff.includes('"status": "pass"')) throw new Error('site-live-check --offline failed')
+
+    const photoDry = execFileSync(process.execPath, [join(sampleDir, 'site/tools/optimize-photos.mjs'), '--dry-run'], { encoding: 'utf8' })
+    if (!photoDry.includes('"dryRun": true')) throw new Error('optimize-photos --dry-run failed')
+    console.log('[PASS] add-insight + repair-runner + site-live-check(--offline) + optimize-photos(--dry-run)')
   }
 
   // 3) Negative security test: gate-check MUST fail (exit 2) when a plaintext secret is introduced

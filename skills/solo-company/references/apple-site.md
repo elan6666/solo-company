@@ -54,14 +54,20 @@
      - `preset` + 可选 `themeOverrides`（`accentDark` / `accentLight`）：只通过配置调皮肤与主强调色。
      - 多语言文案（`"EN|繁中|简中"`）：**英文段保持纯英文**（未知事实写 `[Pending Verification]`），中文写 `[待核实]`，严禁英文字段混入中文。
      - 所有文案与指标必须来自 `<项目目录>/COMPANY_TRUTH.md` 已核实事实，严禁编造认证或虚假客户名称。
-     - 如老板提供了真实产品图，放入 `site/assets/photos/` 并在 `site.config.mjs` 的 `image`（或 `imageDark`/`imageLight` 日夜配图）引用；暂未提供时保留模板自带的抽象矢量工程图并在汇报中标明“待换实拍图”。
-3. **构建 + 静态检查 + 浏览器视觉验收（强制自愈循环）**：
+     - 如老板提供了真实产品图，放入 `site/assets/photos/` 后**先执行 `node tools/optimize-photos.mjs` 自动备份原图并缩放到 ≤1920px / 压缩体积**，再在 `site.config.mjs` 的 `image`（或 `imageDark`/`imageLight` 日夜配图）引用；暂未提供时保留模板自带的抽象矢量工程图并在汇报中标明“待换实拍图”。
+   - 模板已自动产出生产级基建：`_headers` 安全响应头、`_redirects` 规范跳转、`favicon.svg`、`og-card.svg`、`Organization / ItemList / FAQPage` JSON-LD、`privacy.html` 零追踪隐私合规页、可选 `analytics.cloudflareBeaconToken` 统计与可选 `channels`（WhatsApp / 微信 / 预约链接）多渠道直连卡片。
+3. **日常文章/博客安全上站（禁止手改 JS 配置）**：
+   - 把客户问答或案例整理成文章后，**必须调用确定性脚本**自动写入 `site.config.mjs` 并触发构建与静态检查（报错自动回滚）：
+     ```bash
+     node "$SOLO_ROOT/scripts/add-insight.mjs" --site "<项目目录>/site" --json "<文章JSON>"
+     ```
+4. **构建 + 静态检查 + 浏览器视觉验收（强制经由自愈执行器）**：
    ```bash
    cd "<项目目录>/site"
-   node src/build.mjs
-   node tools/check-build.mjs
-   node tools/qa-playwright.mjs
+   node "$SOLO_ROOT/scripts/repair-runner.mjs" --project "<项目目录>" --step site-build -- node src/build.mjs
+   node "$SOLO_ROOT/scripts/repair-runner.mjs" --project "<项目目录>" --step site-check -- node tools/check-build.mjs
+   node "$SOLO_ROOT/scripts/repair-runner.mjs" --project "<项目目录>" --step site-qa -- node tools/qa-playwright.mjs
    ```
-   - 任意一步返回非 `0` 退出码，立刻进入 [L1 自愈循环](repair-loop.md)（看报错行或截图 → 修 `site.config.mjs` 或对应资源 → 重跑直到全部 `exit 0`）。
-4. **本地预览交付给老板审阅**：
-   - 运行 `node tools/preview.mjs` 启动本地预览（默认 `http://127.0.0.1:42759`），把桌面版与手机版截图（浅色 + 深色）展示给老板确认；老板确认满意后，转交 [域名与 Cloudflare 部署指南](domain-cloudflare.md) 完成域名绑定与线上发布。
+   - 任意一步返回非 `0` 退出码，`repair-runner.mjs` 会写入 `.opc/repair-log.json` 并要求执行 [L1 自愈循环](repair-loop.md)（看报错行或截图 → 修 `site.config.mjs` 或对应资源 → 重跑直到全部 `exit 0`）。
+5. **本地预览交付给老板审阅**：
+   - 运行 `node tools/preview.mjs` 启动本地预览（默认 `http://127.0.0.1:42759`），把桌面版与手机版截图（浅色 + 深色）展示给老板确认；老板确认满意后，转交 [域名与 Cloudflare 部署指南](domain-cloudflare.md) 完成域名绑定与线上体检。

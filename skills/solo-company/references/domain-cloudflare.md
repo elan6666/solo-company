@@ -39,15 +39,37 @@ node "$SOLO_ROOT/scripts/domain-check.mjs" "<品牌英文词或slug>" --hk <true
    - 核对 `.github/workflows/pages.yml` 中的 `--project-name=<PROJECT_NAME>` 与实际一致。
 4. **绑定自定义域名与验证**：
    - 在 Cloudflare Pages 项目 → `Custom domains` 添加 `yourdomain.com` 和 `www.yourdomain.com`，Cloudflare 自动签发 SSL 证书；
-   - 推送 `main` 分支后，确认 GitHub Actions 绿色通过，再用 `curl -I https://yourdomain.com` 及浏览器截图回读正式上线页面！
+   - 推送 `main` 分支后，确认 GitHub Actions 绿色通过（仓库模板已自动随 `dist/` 发布 `_headers` 安全头、`_redirects`、`favicon.svg` 与 `og-card.svg`）。
 
-## 4. 外贸必配：高进箱率域名企业邮箱（防进垃圾箱）
+> **Cloudflare SSL/TLS 关键避坑**：域名转入 Cloudflare 后，务必将 `SSL/TLS` 加密模式设为 **`Full (strict)`**，切勿停留在默认 `Flexible`（会导致重定向死循环或混合内容降级）。
+
+## 4. 一键线上红绿灯体检（DNS + HTTPS + 企业邮箱）
+
+域名绑定与邮箱记录配完后，运行确定性上线体检脚本（无需手动去十几个网站逐个查）：
+
+```bash
+node "$SOLO_ROOT/scripts/site-live-check.mjs" --domain "<yourdomain>" --dkim-selector "<可选selector>"
+```
+
+脚本自动检查并返回逐项诊断：
+- **NS 托管**：是否已切到 Cloudflare 域名服务器；
+- **HTTPS 与安全头**：根域 & `www` 可达性、`X-Content-Type-Options` / `X-Frame-Options`；
+- **SEO 可抓性**：`robots.txt` 与 `sitemap.xml` 是否线上返回 200 且非空；
+- **企业邮箱防进垃圾箱**：`MX`、根域 `SPF (v=spf1)`、`DMARC (_dmarc)` 与可选 `DKIM`。
+
+## 5. 外贸必配：高进箱率域名企业邮箱（防进垃圾箱）
 
 给客户发报价或留官网联系邮箱，**绝不用 `@qq.com` / `@163.com` / 个人 `@gmail.com`**。引导老板按需二选一：
 - **零成本起步（收信为主）**：在 Cloudflare 开启 **Email Routing**，将 `sales@yourdomain.com` 免费转发到老板日常邮箱（配合 Zoho Mail 免费版或腾讯企业邮免费版发信）。
 - **专业外贸发信（推荐）**：开通 **Zoho Mail / Google Workspace / 腾讯企业邮**。
 
-无论选哪种，Agent 必须帮老板核对 Cloudflare DNS 里以下 3 条关键记录是否配齐（可用 `dig TXT` 自查）：
+无论选哪种，Agent 必须用 `site-live-check.mjs` 核对 Cloudflare DNS 里以下 3 条关键记录是否配齐：
 1. **SPF (`TXT @`)**：声明哪些邮件服务器有权代表本域名发信；
-2. **DKIM (`TXT <selector>._domainkey`)**：邮件数字签名防篡改；
+2. **DKIM (`TXT/CNAME <selector>._domainkey`)**：邮件数字签名防篡改；
 3. **DMARC (`TXT _dmarc`)**：策略如 `v=DMARC1; p=quarantine; rua=mailto:postmaster@yourdomain.com`，大幅降低海外开发信进 Spam 概率。
+
+## 6. 上线即配：搜索引擎收录 + 零 Cookie 流量统计
+
+独立站上线只是起点，没有自然流量等于隐形。最后引导老板做 2 件 15 分钟小事：
+1. **Google Search Console + Bing Webmaster**：验证域名所有权并提交 `https://<yourdomain>/sitemap.xml`（AI 搜索引擎大量依赖 Bing/Google 索引）。
+2. **Cloudflare Web Analytics（免弹窗统计）**：在 Cloudflare 获取 Beacon Token 填入 `site/site.config.mjs` 的 `analytics.cloudflareBeaconToken` 重新构建即可，**不写入跟踪 Cookie，免掉欧盟复杂 GDPR 同意弹窗**。

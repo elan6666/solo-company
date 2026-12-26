@@ -29,23 +29,33 @@ node "$SOLO_ROOT/scripts/scaffold-company.mjs" --profile "<项目目录>/company
 - `ONBOARDING.md`：给新手的傻瓜式开窗入职指南（含每个会话直接复制粘贴的开场指令）
 - `STATE.md`、`ledgers/leads.md`、`ledgers/content-ledger.md`、`tasks/`、`workflows/`
 
-## 3. 两种协作连接模式（自动探测，无缝切换）
+## 3. 两种原生引擎 + 三模 WorkBuddy 跨对话调度（自动探测，无缝切换）
 
-### 模式 A：Byte Bridge 原生跨会话派单（推荐）
-- 适用环境：已安装 `byte-bridge` 且当前客户端（如 Codex / Claude Code / DSH / OpenCode / ZCode 或已接入原生收件箱的 WorkBuddy 会话）支持 Bridge 握手。
+### 模式 A：Byte Bridge 原生跨会话派单（支持 Codex / DSH / Antigravity / ZCode）
+- 适用环境：已安装 `byte-bridge` 且当前客户端属于支持原生 Bridge 路由的桌面/CLI 应用。
 - 步骤：
   1. 在总控会话与各员工会话中分别打开 `<项目目录>`，按 `ONBOARDING.md` 粘贴对应岗位开场指令。
   2. 运行 `python3 ~/.workbuddy/skills/byte-bridge/scripts/bridge.py doctor` 与 `preflight` 核查连通性。
-  3. 总控通过 `byte-bridge` 发送任务单路径（只传短摘要 + 任务单路径，不把整篇历史聊天塞给员工），员工完成后回报产物路径、命令退出码与截图证据，总控独立复核后推进下一步。
-  4. 可选开启 `byte-workbench` 可视化看板（`http://127.0.0.1:4318`），查看像素工位和每个任务的真实证据。
+  3. 总控通过 `byte-bridge` 发送任务单路径，员工完成后回报产物路径、命令退出码与截图证据，总控独立复核后推进下一步。
 
-### 模式 B：WorkBuddy 共享目录 + 标准交接卡（零依赖降级兜底）
-- 适用环境：新手刚装好 WorkBuddy 尚未跑通原生 Bridge 进程，或 Windows/受限网络环境。
-- 步骤（体验同样丝滑，100% 稳定）：
-  1. 在 **WorkBuddy** 点击左上角「新建任务」→ 输入框左下角「选择分组」选中 `<项目目录>`（如 `~/WorkBuddy/opc-<slug>`），然后新建 **4 个固定会话窗口**，分别重命名为 `0-总控`、`1-<员工1>`、`2-<员工2>`、`3-<员工3>`。
-  2. 将 `ONBOARDING.md` 里对应的 6 行开场白分别粘贴给各窗口，让每个员工回报一次“已读取 `AGENTS.md` + 岗位手册 + 当前可用工具”。
-  3. 派单时：总控自动把结构化任务单写入 `tasks/<TASK_ID>/dispatch.md`，并给老板吐出**一行极短复制口令**（例如：`接单 tasks/TASK-001/dispatch.md，完成后写回执并自检`）。
-  4. 老板把这 1 句话贴给对应员工窗口；员工执行完后把结果写进 `tasks/<TASK_ID>/<role>/receipt.md`；老板只需回总控说一句 `验收 TASK-001`，总控立即独立检查文件与门禁退出码并推进下一步！
+### 模式 B：WorkBuddy 专用三模跨对话桥接器（`scripts/workbuddy-dispatch.mjs`）
+由于 WorkBuddy 原生对话内不开放 `create_chat` 工具，仓库内置了 `scripts/workbuddy-dispatch.mjs` 提供 3 种派单与验单模式（共享同一套 `tasks/<TASK_ID>/dispatch.md`、`receipt.md` 与 `.opc/team-sessions.json`）：
+1. **`--mode subagent-api`（纯后台真独立员工，零打扰推荐）**：
+   - 若本机配置了 `~/.config/deepseek/api.key`（或 `glm`/`openai`），总控执行一条命令即可在后台为指定角色（如 `content_media`）开启**完全独立上下文**（仅注入 `AGENTS.md` + `COMPANY_TRUTH.md` + `roles/<role>.md` + 任务单与素材），严控只写 `tasks/<TASK_ID>/<role>/` 并自动落盘成品与 `receipt.md`；
+   ```bash
+   node "$SOLO_ROOT/scripts/workbuddy-dispatch.mjs" dispatch \
+     --project "<项目目录>" --task TASK-001 --role content_media \
+     --title "客户问答转英文博客" --input-file "<素材路径>" \
+     --mode subagent-api --provider deepseek
+   ```
+2. **`--mode workbuddy-ui`（macOS 显式授权自动开窗）**：
+   - 仅当老板希望直接在 WorkBuddy 左侧新建窗口并复用客户端免费模型时显式传入：自动唤起 WorkBuddy `Cmd+N` 并投递 1 行极短接单口令（若未开辅助功能权限则自动优雅降级为 `handoff`）。
+3. **`--mode handoff`（零依赖 WorkBuddy 人工接力兜底，100% 稳定）**：
+   - 无需任何额外 API Key 或 UI 权限：生成 `tasks/<TASK_ID>/dispatch.md` 并输出 1 行极短复制口令给老板贴入对应 WorkBuddy 窗口（如 `0-总控`、`1-research`、`2-content_media`、`3-publish`）。
+4. **独立验单（无论哪一种模式，强制执行）**：
+   ```bash
+   node "$SOLO_ROOT/scripts/workbuddy-dispatch.mjs" verify --project "<项目目录>" --task TASK-001 --role content_media
+   ```
 
 ## 4. 铁律：防止多会话打架
 

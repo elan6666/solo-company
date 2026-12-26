@@ -48,6 +48,7 @@ const CASES = [
   { page: 'cases.html', w: 1440, h: 900, lang: 'en', theme: 'light' },
   { page: 'support.html', w: 390, h: 844, lang: 'en', theme: 'dark' },
   { page: 'about.html', w: 1440, h: 900, lang: 'zh-HK', theme: 'light' },
+  { page: 'privacy.html', w: 390, h: 844, lang: 'en', theme: 'light' },
   { page: 'contact.html', w: 390, h: 844, lang: 'en', theme: 'dark' }
 ]
 

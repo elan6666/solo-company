@@ -94,6 +94,11 @@ function main() {
     if (!existsSync(join(siteDir, 'site.config.mjs')) || !existsSync(join(siteDir, 'tools/check-build.mjs'))) {
       issues.push('[stage5] need_website=true but site/ starter files are missing')
     } else {
+      for (const reqFile of ['privacy.html', '_headers', 'favicon.svg']) {
+        if (!existsSync(join(siteDir, reqFile))) {
+          issues.push(`[stage5] Missing production asset site/${reqFile} (run node site/src/build.mjs)`)
+        }
+      }
       try {
         const checkArgs = [join(siteDir, 'tools/check-build.mjs')]
         if (args.allowExample) checkArgs.push('--allow-example')

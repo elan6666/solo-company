@@ -27,12 +27,14 @@ jobs:
         run: |
           node src/build.mjs
           node tools/check-build.mjs
+          node --check desk/client.js
 
       - name: Stage static artifacts
         run: |
           mkdir -p dist
-          cp -r desk assets *.html sitemap.xml robots.txt dist/
+          cp -r desk assets *.html sitemap.xml robots.txt favicon.svg _headers _redirects dist/
           test -s dist/index.html
+          test -s dist/_headers
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3

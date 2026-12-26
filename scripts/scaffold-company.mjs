@@ -316,6 +316,18 @@ function generateSiteConfig(profile, modeConfig) {
       accentLight: null
     },
     languages: langs,
+    analytics: {
+      cloudflareBeaconToken: null
+    },
+    channels: {
+      whatsapp: null,
+      wechat: null,
+      bookingUrl: null
+    },
+    legal: {
+      entityName: null,
+      retentionNote: null
+    },
     hero: {
       eyebrow: `${shortNameEn} · Official Direct Desk|${shortNameZh} · 官方直連|${shortNameZh} · 官方直连`,
       title: `${shortNameEn}. Built around verified standards.|${shortNameZh}，以可核驗標準打造核心產品。|${shortNameZh}，以可核验标准打造核心产品。`,
@@ -608,6 +620,9 @@ function main() {
   for (const role of roles) {
     writeFileSync(join(targetDir, 'roles', `${role.id}.md`), renderRoleDoc(role, profile, targetDir), 'utf8')
   }
+  execFileSync(process.execPath, [join(REPO_ROOT, 'scripts/workbuddy-dispatch.mjs'), 'init-team', '--project', targetDir], {
+    stdio: 'ignore'
+  })
 
   // Scaffold Apple-grade website if requested
   if (profile.need_website) {
