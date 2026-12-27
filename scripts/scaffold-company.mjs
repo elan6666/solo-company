@@ -13,11 +13,12 @@ const REPAIR_PROTOCOL = readFileSync(join(REPO_ROOT, 'templates/company-workspac
 const HANDOFF_TEMPLATE = readFileSync(join(REPO_ROOT, 'templates/company-workspace/handoff-card.template.md'), 'utf8')
 
 function parseArgs(argv) {
-  const args = {}
+  const args = { force: false }
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--profile') args.profile = argv[++i]
     else if (argv[i] === '--target') args.target = argv[++i]
     else if (argv[i] === '--skip-site-build') args.skipSiteBuild = true
+    else if (argv[i] === '--force') args.force = true
   }
   return args
 }
@@ -279,6 +280,14 @@ function deriveShortEn(name) {
   return base.length > 18 ? base.slice(0, 18).trim() : base
 }
 
+function safeExcerpt(str, maxLen) {
+  const clean = String(str || '').trim().replace(/\s+/g, ' ')
+  if (clean.length <= maxLen) return clean
+  const cut = clean.slice(0, maxLen)
+  const sp = cut.lastIndexOf(' ')
+  return (sp > Math.floor(maxLen * 0.5) ? cut.slice(0, sp) : cut).replace(/[,.;:(\[/]+$/, '').trim()
+}
+
 function generateSiteConfig(profile, modeConfig) {
   const preset = profile.site_preset || modeConfig.site_preset || 'industrial-precision'
   const domainClean = (profile.preferred_domain || `${profile.brand_slug}.${profile.has_hk_entity ? 'hk' : 'com'}`).replace(/^https?:\/\//, '').replace(/\/+$/, '')
@@ -292,11 +301,12 @@ function generateSiteConfig(profile, modeConfig) {
   const hasCjk = s => /[\u4e00-\u9fff]/.test(String(s || ''))
   const enSafe = (val, fallback) => (hasCjk(val) ? fallback : String(val || fallback))
 
-  const summaryEn = enSafe(profile.product_summary, `${shortNameEn} verified product supply and direct technical coordination.`)
-  const marketEn = enSafe(profile.target_market, 'Global & Regional Buyers')
-  const fact0En = enSafe(facts[0], 'Verified specification data ([Pending Verification])')
-  const fact1En = enSafe(facts[1] || facts[0], 'Batch inspection & specification matching ([Pending Verification])')
-  const fact2En = enSafe(facts[2], 'Direct communication from specification check to order delivery.')
+  const summaryEn = enSafe(profile.product_summary, `${shortNameEn} product supply and direct technical correspondence.`)
+  const marketEn = enSafe(profile.target_market, 'Regional & International Project Buyers')
+  const fact0En = enSafe(facts[0], 'Core specification confirmed directly via project enquiry.')
+  const fact1En = enSafe(facts[1] || facts[0], 'Application suitability and sample details confirmed upon request.')
+  const fact2En = enSafe(facts[2], 'Direct email coordination from specification check to order discussion.')
+  const taglineEn = summaryEn.toLowerCase().includes(shortNameEn.toLowerCase()) ? safeExcerpt(summaryEn, 96) : `${shortNameEn} — ${safeExcerpt(summaryEn, 80)}`
 
   const cfg = {
     brand: {
@@ -306,7 +316,7 @@ function generateSiteConfig(profile, modeConfig) {
       shortNameZh,
       nameHk: nameZh,
       shortNameHk: shortNameZh,
-      tagline: `${shortNameEn} — ${summaryEn}|${nameZh} — ${profile.product_summary}|${nameZh} — ${profile.product_summary}`,
+      tagline: `${taglineEn}|${nameZh} — ${profile.product_summary}|${nameZh} — ${profile.product_summary}`,
       domain: `https://${domainClean}`,
       email,
       location: `${marketEn}|${profile.target_market}|${profile.target_market}`,
@@ -324,7 +334,8 @@ function generateSiteConfig(profile, modeConfig) {
     channels: {
       whatsapp: null,
       wechat: null,
-      bookingUrl: null
+      bookingUrl: null,
+      formEndpoint: null
     },
     legal: {
       entityName: null,
@@ -332,48 +343,48 @@ function generateSiteConfig(profile, modeConfig) {
     },
     hero: {
       eyebrow: `${shortNameEn} · Official Direct Desk|${shortNameZh} · 官方直連|${shortNameZh} · 官方直连`,
-      title: `${shortNameEn}. Built around verified standards.|${shortNameZh}，以可核驗標準打造核心產品。|${shortNameZh}，以可核验标准打造核心产品。`,
+      title: `${shortNameEn}. Direct specification supply.|${shortNameZh}，專注核心產品與技術對接。|${shortNameZh}，专注核心产品与技术对接。`,
       summary: `${summaryEn}|${profile.product_summary}|${profile.product_summary}`,
-      primaryCta: { label: 'Request a Sample|索取樣品與資料|索取样品与资料', href: 'contact.html?sample=1' },
+      primaryCta: { label: 'Request Information|聯繫諮詢與索樣|联系咨询与索样', href: 'contact.html?sample=1' },
       secondaryCta: { label: 'Compare Series|對比產品系列|对比产品系列', href: 'compare.html' },
       stages: [
         {
           id: 'core',
-          tab: 'Core Advantage|核心優勢|核心优势',
-          code: 'SPEC-01 · VERIFIED',
+          tab: 'Core Focus|核心產品|核心产品',
+          code: 'SPEC-01 · OVERVIEW',
           image: null,
           headline: `${fact0En}|${facts[0]}|${facts[0]}`,
           detail: `${summaryEn}|${profile.product_summary}|${profile.product_summary}`,
           metrics: [
-            { label: 'Target Market|目標市場|目标市场', value: marketEn.slice(0, 26) },
+            { label: 'Target Market|目標市場|目标市场', value: safeExcerpt(marketEn, 28) },
             { label: 'Mode|業務模式|业务模式', value: profile.business_mode.toUpperCase() },
-            { label: 'Inquiry|響應方式|响应方式', value: 'Direct Email' }
+            { label: 'Inquiry|溝通方式|沟通方式', value: 'Direct Email' }
           ]
         },
         {
           id: 'quality',
-          tab: 'Quality Control|品質核驗|品质核验',
-          code: 'SPEC-02 · QC',
+          tab: 'Quality Basis|品質依據|品质依据',
+          code: 'SPEC-02 · BASIS',
           image: null,
           headline: `${fact1En}|${facts[1] || facts[0]}|${facts[1] || facts[0]}`,
-          detail: `Every published specification is traceable to ${shortNameEn} verified records ([Pending Verification] marked where unconfirmed).|所有公開參數均源自 ${shortNameZh} 已核實資料，未確認項目明確標註「待核實」。|所有公开参数均源自 ${shortNameZh} 已核实资料，未确认项目明确标注“待核实”。`,
+          detail: `Published descriptions align strictly with confirmed records from ${shortNameEn}; project-specific parameters are confirmed in writing.|所有公開說明均依據 ${shortNameZh} 已確認資料，項目具體參數以書面確認為準。|所有公开说明均依据 ${shortNameZh} 已确认资料，项目具体参数以书面确认为准。`,
           metrics: [
-            { label: 'Fact Source|數據口徑|数据口径', value: 'Verified Only' },
-            { label: 'Customization|合作方式|合作方式', value: 'Direct Desk' },
-            { label: 'Support|語言支援|语言支持', value: langs.join(' / ') }
+            { label: 'Fact Basis|數據口徑|数据口径', value: 'Confirmed Records' },
+            { label: 'Coordination|配合方式|配合方式', value: 'Direct Desk' },
+            { label: 'Languages|語言支援|语言支持', value: langs.join(' / ') }
           ]
         },
         {
           id: 'delivery',
-          tab: 'Direct Workflow|直連交付|直连交付',
-          code: 'SPEC-03 · DELIVERY',
+          tab: 'Direct Workflow|直連對接|直连对接',
+          code: 'SPEC-03 · DESK',
           image: null,
-          headline: `${fact2En}|${facts[2] || '從規格核對到交付全程直連溝通。'}|${facts[2] || '从规格核对到交付全程直连沟通。'}`,
-          detail: `Share your requirements directly with our team via email for accurate quotations and sample confirmation.|歡迎直接發送電郵說明需求，獲取精準報價與樣品確認。|欢迎直接发送邮件说明需求，获取精准报价与样品确认。`,
+          headline: `${fact2En}|${facts[2] || '從規格溝通到項目報價全流程電郵直連。'}|${facts[2] || '从规格沟通到项目报价全流程邮件直连。'}`,
+          detail: 'Share project requirements directly by email so our team can review specifications and reply accordingly.|歡迎直接發送電郵說明工況與需求，由團隊直接評估與回覆。|欢迎直接发送邮件说明工况与需求，由团队直接评估与回复。',
           metrics: [
-            { label: 'Channel|官方郵箱|官方邮箱', value: email },
-            { label: 'Hosting|全球加速|全球加速', value: 'Cloudflare' },
-            { label: 'Status|站點狀態|站点状态', value: 'Verified Ready' }
+            { label: 'Channel|業務郵箱|业务邮箱', value: email },
+            { label: 'Architecture|架構形態|架构形态', value: 'Static Multi-Page' },
+            { label: 'Build|站點構建|站点构建', value: 'Static Build Ready' }
           ]
         }
       ]
@@ -385,17 +396,17 @@ function generateSiteConfig(profile, modeConfig) {
         tagline: `${fact0En}|${facts[0]}|${facts[0]}`,
         image: null,
         primaryUrl: 'products.html#prod-flagship',
-        primaryLabel: 'Explore Specs|查看規格|查看规格',
+        primaryLabel: 'Explore Specs|查看說明|查看说明',
         secondaryUrl: 'contact.html?sample=1',
-        secondaryLabel: 'Request Sample|索取樣品|索取样品'
+        secondaryLabel: 'Request Info|索取資料|索取资料'
       },
       {
         id: 'custom-billboard',
-        title: `${shortNameEn} Tailored Option.|${shortNameZh} 按需定制方案|${shortNameZh} 按需定制方案`,
-        tagline: 'Configured around buyer requirements, sample confirmation, and schedule.|依客戶具體規格、樣品核驗與交期節奏進行定向配合。|依客户具体规格、样品核验与交期节奏进行定向配合。',
+        title: `${shortNameEn} Project Support.|${shortNameZh} 項目配合方案|${shortNameZh} 项目配合方案`,
+        tagline: 'Confirmed around project specifications, sample evaluation, and schedule discussion.|依實際項目規格、樣品評測與排期需求通過電郵溝通確認。|依实际项目规格、样品评测与排期需求通过邮件沟通确认。',
         image: null,
         primaryUrl: 'products.html#prod-custom',
-        primaryLabel: 'Explore Specs|查看規格|查看规格',
+        primaryLabel: 'Explore Options|查看方案|查看方案',
         secondaryUrl: 'compare.html',
         secondaryLabel: 'Compare Series|系列對比|系列对比'
       }
@@ -403,29 +414,29 @@ function generateSiteConfig(profile, modeConfig) {
     duets: [
       {
         url: 'compare.html',
-        title: 'Compare systems.|系統橫向對比|系统横向对比',
-        desc: 'Put verified grade, sizing, and application side by side.|並排對照已核實等級、規格範圍與適用工況。|并排对照已核实等级、规格范围与适用工况。',
+        title: 'Compare options.|系列橫向對比|系列横向对比',
+        desc: 'Review grade focus, application scope, and inquiry process side by side.|並排查看適用工況、定位差異與對接方式。|并排查看适用工况、定位差异与对接方式。',
         image: null,
         style: 'snow'
       },
       {
         url: 'support.html#strength',
-        title: 'Verified testing.|實測品質驗證|实测品质验证',
+        title: 'Documented basis.|書面依據與核對|书面依据与核对',
         desc: `${fact1En}|${facts[1] || facts[0]}|${facts[1] || facts[0]}`,
         image: null,
         style: 'coal'
       },
       {
         url: 'cases.html',
-        title: 'Field applications.|實際應用場景|实际应用场景',
+        title: 'Target applications.|目標應用場景|目标应用场景',
         desc: `${marketEn}|${profile.target_market}|${profile.target_market}`,
         image: null,
         style: 'full-tile'
       },
       {
         url: 'about.html',
-        title: 'Direct engineering.|工程直連配合|工程直连配合',
-        desc: 'Talk straight to the technical team handling your requirements.|由熟悉規格與交付標準的團隊直接溝通回覆。|由熟悉规格与交付标准的团队直接沟通回复。',
+        title: 'Direct communication.|直連技術溝通|直连技术沟通',
+        desc: 'Discuss requirements directly with the team handling specifications.|直接與熟悉產品資料與對接流程的團隊溝通。|直接与熟悉产品资料与对接流程的团队沟通。',
         image: null,
         style: 'full-tile'
       }
@@ -433,44 +444,44 @@ function generateSiteConfig(profile, modeConfig) {
     products: [
       {
         id: 'flagship',
-        badge: 'Flagship|旗艦主力|旗舰主力',
+        badge: 'Core Series|主力系列|主力系列',
         name: `${shortNameEn} Core Series|${shortNameZh} 主力系列|${shortNameZh} 主力系列`,
         summary: `${summaryEn}|${profile.product_summary}|${profile.product_summary}`,
         image: null,
-        material: fact0En.slice(0, 42),
-        sizeRange: 'Standard & Custom Options',
-        corrosion: 'Verified Per Batch|依實測批次核驗|依实测批次核验',
+        material: safeExcerpt(fact0En, 44),
+        sizeRange: 'Confirmed per enquiry',
+        corrosion: 'Confirmed per project basis|依項目與材質核對|依项目与材质核对',
         bestFor: `${marketEn}|${profile.target_market}|${profile.target_market}`,
-        highlights: facts.slice(0, 2).map(f => `${enSafe(f, `${shortNameEn} verified production standard ([Pending Verification])`)}|${f}|${f}`)
+        highlights: facts.slice(0, 2).map(f => `${enSafe(f, `${shortNameEn} specification details confirmed via direct email.`)}|${f}|${f}`)
       },
       {
         id: 'custom',
-        badge: 'Custom|定制方案|定制方案',
-        name: `${shortNameEn} Tailored Option|${shortNameZh} 按需定制系列|${shortNameZh} 按需定制系列`,
-        summary: 'Configured around specific buyer requirements, packaging standards, and project schedules.|依客戶具體規格、包裝標準與交期要求進行定向匹配。|依客户具体规格、包装标准与交期要求进行定向匹配。',
+        badge: 'Project Option|項目方案|项目方案',
+        name: `${shortNameEn} Tailored Option|${shortNameZh} 按需對接方案|${shortNameZh} 按需对接方案`,
+        summary: 'Configured around specific buyer requirements and technical communication by email.|依客戶具體要求與工況條件，透過電郵確認可行方案。|依客户具体要求与工况条件，通过邮件确认可行方案。',
         image: null,
-        material: fact1En.slice(0, 42),
-        sizeRange: 'Per Buyer Specification',
-        corrosion: 'Documented On Request|按需提供檢測口徑|按需提供检测口径',
-        bestFor: 'Repeat & Project Orders|項目採購與長期合作|项目采购与长期合作',
+        material: safeExcerpt(fact1En, 44),
+        sizeRange: 'Per project specification',
+        corrosion: 'Confirmed in writing|以書面參數為準|以书面参数为准',
+        bestFor: 'Project Enquiries|項目諮詢與技術對接|项目咨询与技术对接',
         highlights: [
-          'Direct confirmation before sampling or production.|打樣或生產前提供一對一規格核對。|打样或生产前提供一对一规格核对。',
-          'Transparent communication without middle-layer distortion.|去中間化直連溝通，資訊準確透明。|去中间化直连沟通，信息准确透明。'
+          'Direct specification review prior to formal quotation.|報價前先進行一對一規格與工況核對。|报价前先进行一对一规格与工况核对。',
+          'Written confirmation without unverified claims.|僅提供可核實的書面說明，不做空泛承諾。|仅提供可核实的书面说明，不做空泛承诺。'
         ]
       },
       {
         id: 'pilot',
-        badge: 'Pilot Pack|試單套裝|试单套装',
-        name: `${shortNameEn} Evaluation Kit|${shortNameZh} 評測樣品套裝|${shortNameZh} 评测样品套装`,
-        summary: 'Low-friction sample and evaluation package to verify real quality before scaling up.|低門檻實物樣品評測包，先驗品質再放大批量合作。|低门槛实物样品评测包，先验品质再放大批量合作。',
+        badge: 'Sample Desk|樣品溝通|样品沟通',
+        name: `${shortNameEn} Sample Evaluation|${shortNameZh} 樣品評測溝通|${shortNameZh} 样品评测沟通`,
+        summary: 'Request physical sample availability and delivery details by email before project selection.|定型前可透過電郵諮詢實物樣品寄送安排與評測細節。|定型前可通过邮件咨询实物样品寄送安排与评测细节。',
         image: null,
-        material: 'Identical Production Grade',
-        sizeRange: 'Sample Assortment',
-        corrosion: 'Same Standard As Bulk|與大貨同標準|与大货同标准',
-        bestFor: 'First-Time Quality Verification|首次合作打樣驗貨|首次合作打样验货',
+        material: 'Confirmed per sample request',
+        sizeRange: 'Sample evaluation',
+        corrosion: 'Subject to sample batch|以實物樣品為準|以实物样品为准',
+        bestFor: 'Consultant & Pre-Selection Review|顧問選型與現場目測評估|顾问选型与现场目测评估',
         highlights: [
-          'Fast dispatch coordination via direct email.|電郵確認收件細節後快速安排寄送。|邮件确认收件细节后快速安排寄送。',
-          'Ideal for internal testing and client approval.|便於採購與終端客戶內部實測驗收。|便于采购与终端客户内部实测验收。'
+          'Email your destination and application notes for sample confirmation.|發送電郵說明項目地點與用途即可核對寄樣細節。|发送邮件说明项目地点与用途即可核对寄样细节。',
+          'Designed for technical inspection prior to bulk discussions.|便於大貨溝通前先完成工程現場實測評估。|便于大货沟通前先完成工程现场实测评估。'
         ]
       }
     ],
@@ -482,15 +493,15 @@ function generateSiteConfig(profile, modeConfig) {
         image: null
       },
       {
-        tag: 'Quality Proof|品質核驗|品质核验',
-        title: 'Sample-First Evaluation|先樣後貨驗證|先样后货验证',
-        caption: 'Evaluate actual workmanship, material consistency, and packing quality before bulk commitments.|在大貨下單前先透過實物樣品確認工藝、材質一致性與包裝表現。|在大货下单前先通过实物样品确认工艺、材质一致性与包装表现。',
+        tag: 'Sample Review|樣品評估|样品评估',
+        title: 'Pre-Selection Evaluation|選型前實物評測|选型前实物评测',
+        caption: 'Support consultant and contractor review with sample requests and direct technical correspondence.|支持項目方在選型階段先申請樣品並開展電郵技術核對。|支持项目方在选型阶段先申请样品并开展邮件技术核对。',
         image: null
       },
       {
-        tag: 'Direct Desk|高效協同|高效协同',
-        title: 'Fast Specification Matching|快速規格對接|快速规格对接',
-        caption: 'One clear technical contact point shortens back-and-forth from weeks to hours.|單一技術商務窗口對接，大幅壓縮跨區溝通週期。|单一技术商务窗口对接，大幅压缩跨区沟通周期。',
+        tag: 'Direct Desk|高效對接|高效对接',
+        title: 'Structured Email Brief|結構化電郵對接|结构化邮件对接',
+        caption: 'Keep project conditions, quantity, and destination aligned cleanly in one direct email thread.|透過結構化電郵明確項目工況、數量與目的地需求。|通过结构化邮件明确项目工况、数量与目的地需求。',
         image: null
       }
     ],
@@ -498,55 +509,55 @@ function generateSiteConfig(profile, modeConfig) {
       {
         date: new Date().toISOString().slice(0, 10),
         tag: 'Product Note|產品筆記|产品笔记',
-        title: `How to evaluate ${shortNameEn} before ordering|訂購前如何評估 ${shortNameZh} 核心規格|订购前如何评估 ${shortNameZh} 核心规格`,
-        summary: 'Key verified selection factors summarized from real buyer questions before requesting samples or pricing.|結合真實買家在索樣與詢價前最常關注的核心維度整理而成。|结合真实买家在索样与询价前最常关注的核心维度整理而成。'
+        title: `Pre-selection checklist for ${shortNameEn}|訂購前如何對接 ${shortNameZh} 項目規格|订购前如何对接 ${shortNameZh} 项目规格`,
+        summary: 'Key questions to align with our team—application substrate, load assumptions, and sample destination—before requesting commercial terms.|整理自工程客戶在詢價前常需對齊的關鍵問題：應用部位、荷載工況與收樣目的地。|整理自工程客户在询价前常需对齐的关键问题：应用部位、荷载工况与收样目的地。'
       }
     ],
     support: {
-      heroTitle: 'Direct Technical Support.|直接技術支援|直接技术支持',
-      heroLead: 'Send your application conditions by email for tailored specification guidance and sample confirmation.|透過電郵直接告知使用場景與需求，獲取規格對接與樣品確認支援。|通过邮件直接告知使用场景与需求，获取规格对接与样品确认支持。',
-      keyMetricLabel: 'Primary Verified Proof|核心實測口徑|核心实测口径',
-      keyMetricValue: 'Verified',
-      keyMetricNote: `Traceable to ${shortNameEn} verified records; commercial pricing and lead times are confirmed directly by email ([Pending Verification] noted where applicable).|源自 ${shortNameZh} 已核實資料；具體報價與交期依實際訂單透過電郵確認。|源自 ${shortNameZh} 已核实资料；具体报价与交期依实际订单通过邮件确认。`,
+      heroTitle: 'Direct Technical Support.|直接技術溝通|直接技术沟通',
+      heroLead: 'Send your application conditions by email for tailored specification discussion and sample coordination.|透過電郵直接告知使用場景與需求，獲取規格對接與樣品溝通支援。|通过邮件直接告知使用场景与需求，获取规格对接与样品沟通支持。',
+      keyMetricLabel: 'Published Basis|公開數據口徑|公开数据口径',
+      keyMetricValue: 'Confirmed Only',
+      keyMetricNote: `Descriptions reflect confirmed ${shortNameEn} records only; pricing, lead times, and project-specific metrics are confirmed separately by email.|僅展示 ${shortNameZh} 已確認資料；具體報價、交期與項目指標均透過電郵單獨書面確認。|仅展示 ${shortNameZh} 已确认资料；具体报价、交期与项目指标均通过邮件单独书面确认。`,
       audiences: [
         {
           icon: 'design',
           url: 'contact.html?stage=design',
           title: 'Specification Review|方案與規格溝通|方案与规格沟通',
-          desc: 'Share requirements and operating environment directly with our technical desk.|直接與我們對接核心指標與實際工況要求。|直接与我们对接核心指标与实际工况要求。'
+          desc: 'Share project requirements and application environment directly with our desk.|直接與我們對接應用場景與項目基本要求。|直接与我们对接应用场景与项目基本要求。'
         },
         {
           icon: 'site',
           url: 'contact.html?stage=site',
-          title: 'Application Guidance|應用與驗收指導|应用与验收指导',
-          desc: 'Clear preparation and verification guidance aligned with your project schedule.|配合項目現場節奏提供實操檢查與驗收建議。|配合项目现场节奏提供实操检查与验收建议。'
+          title: 'Application Notes|現場工況對接|现场工况对接',
+          desc: 'Discuss installation sequence and site preparation notes directly via email.|針對現場施工階段的注意事項開展電郵溝通。|针对现场施工阶段的注意事项开展邮件沟通。'
         },
         {
           icon: 'supply',
           url: 'contact.html?sample=1',
-          title: 'Samples & Quotes|實物樣品與報價|实物样品与报价',
-          desc: 'Request physical evaluation samples before placing bulk commercial orders.|先申請實物樣品評測，確認滿意後再推進批量訂單。|先申请实物样品评测，确认满意后再推进批量订单。'
+          title: 'Samples & Quotations|樣品與項目詢價|样品与项目询价',
+          desc: 'Enquire about sample availability and project pricing tailored to your destination.|依項目實際範圍諮詢樣品安排與報價事宜。|依项目实际范围咨询样品安排与报价事宜。'
         }
       ]
     },
     about: {
-      intro: `${nameEn} focuses on verified product quality, clear communication, and reliable long-term supply.|${nameZh} 專注於可核驗的產品品質、透明溝通與長期穩定交付。|${nameZh} 专注于可核验的产品品质、透明沟通与长期稳定交付。`,
+      intro: `${nameEn} focuses on accurate product communication and direct correspondence.|${nameZh} 專注於如實產品溝通與直接技術對接。|${nameZh} 专注于如实产品沟通与直接技术对接。`,
       coverLight: null,
       coverDark: null,
       pillars: [
-        { num: '01', title: 'Verified Facts Only|只講已核實事實|只讲已核实事实', body: `${fact0En}|${facts[0]}|${facts[0]}` },
-        { num: '02', title: 'Direct Communication|直接高效溝通|直接高效沟通', body: 'Speak directly with the responsible team for specifications, samples, and scheduling.|直接對接核心團隊確認規格、樣品與排期。|直接对接核心团队确认规格、样品与排期。' },
-        { num: '03', title: 'Consistent Execution|穩定一致交付|稳定一致交付', body: 'Clear confirmation checklists from initial sample evaluation through repeat orders.|從首輪打樣到長期返單均以標準核對表保證品質一致。|从首轮打样到长期返单均以标准核对表保证品质一致。' }
+        { num: '01', title: 'Confirmed Facts Only|只講已確認事實|只讲已确认事实', body: `${fact0En}|${facts[0]}|${facts[0]}` },
+        { num: '02', title: 'Direct Communication|直接電郵溝通|直接邮件沟通', body: 'Correspondence goes directly to the team handling specifications and samples.|電郵資訊直達負責規格對接與樣品協調的團隊。|邮件信息直达负责规格对接与样品协调的团队。' },
+        { num: '03', title: 'Written Confirmation|書面條款確認|书面条款确认', body: 'Project quantities, pricing, and delivery schedules are confirmed case by case in writing.|項目數量、報價與供貨排期均按具體訂單書面確認。|项目数量、报价与供货排期均按具体订单书面确认。' }
       ]
     },
     faqs: [
       [
-        'Can we evaluate samples before placing a larger order?|大貨下單前可以先申請樣品評測嗎？|大货下单前可以先申请样品评测吗？',
-        'Yes. Email us your target specifications, quantity, and destination so we can confirm sample options directly.|可以。請透過電郵發送目標規格、數量與收件地區，我們將直接與您確認樣品安排。|可以。请通过邮件发送目标规格、数量与收件地区，我们将直接与您确认样品安排。'
+        'How can we confirm sample availability before selection?|選型前如何確認樣品寄送安排？|选型前如何确认样品寄送安排？',
+        'Email us your project location, application notes, and recipient details so we can confirm sample options directly.|請透過電郵告知項目地區、應用部位與收件資訊，我們將直接核對樣品安排。|请通过邮件告知项目地区、应用部位与收件信息，我们将直接核对样品安排。'
       ],
       [
-        'How do we receive an accurate quote?|如何獲取精準報價？|如何获取精准报价？',
-        'Use the Contact page to send your product requirements and target timeline directly to our official email.|請在聯絡頁面填寫產品規格與期望交期，直接發送至我們的官方業務郵箱即可。|请在联系页面填写产品规格与期望交期，直接发送至我们的官方业务邮箱即可。'
+        'How are pricing and delivery schedules confirmed?|項目報價與供貨週期如何確認？|项目报价与供货周期如何确认？',
+        'Use the Contact page to send your project scope and destination so we can provide written confirmation via our official email.|請在聯絡頁面填寫項目需求與目的地，透過官方業務郵箱獲取書面報價與交期確認。|请在联系页面填写项目需求与目的地，通过官方业务邮箱获取书面报价与交期确认。'
       ]
     ]
   }
@@ -578,32 +589,34 @@ function main() {
     ensureDir(join(targetDir, sub))
   }
 
-  // Write canonical files
+  // Non-destructive write helper: preserves user-edited state/ledgers/lessons unless --force is passed
+  const writeSafe = (rel, content) => {
+    const p = join(targetDir, rel)
+    if (args.force || !existsSync(p)) writeFileSync(p, content, 'utf8')
+  }
+
   writeFileSync(join(targetDir, 'company-profile.json'), JSON.stringify(profile, null, 2) + '\n', 'utf8')
-  writeFileSync(join(targetDir, '.gitignore'), '.browser/\n.env\n.env.*\n.qa-report/\nnode_modules/\n.DS_Store\n', 'utf8')
-  writeFileSync(join(targetDir, 'AGENTS.md'), renderAgentsMd(profile, modeConfig, roles), 'utf8')
-  writeFileSync(join(targetDir, 'COMPANY_TRUTH.md'), renderCompanyTruth(profile, modeConfig), 'utf8')
-  writeFileSync(join(targetDir, 'STATE.md'), renderStateMd(profile, modeConfig, roles), 'utf8')
-  writeFileSync(join(targetDir, 'ONBOARDING.md'), renderOnboarding(profile, modeConfig, roles, targetDir), 'utf8')
-  writeFileSync(join(targetDir, 'tasks/handoff-card.template.md'), HANDOFF_TEMPLATE, 'utf8')
-  writeFileSync(
-    join(targetDir, 'ledgers/leads.md'),
-    `# 客户线索与跟进台账（leads.md）\n\n| 日期 | 客户/公司 | 公开来源 | 需求痛点 | 联系方式（无则留空） | 当前状态 | 下次跟进 |\n| --- | --- | --- | --- | --- | --- | --- |\n`,
-    'utf8'
+  writeSafe('.gitignore', '.browser/\n.env\n.env.*\n.qa-report/\nnode_modules/\n.DS_Store\n')
+  writeSafe('AGENTS.md', renderAgentsMd(profile, modeConfig, roles))
+  writeSafe('COMPANY_TRUTH.md', renderCompanyTruth(profile, modeConfig))
+  writeSafe('STATE.md', renderStateMd(profile, modeConfig, roles))
+  writeSafe('ONBOARDING.md', renderOnboarding(profile, modeConfig, roles, targetDir))
+  writeSafe('tasks/handoff-card.template.md', HANDOFF_TEMPLATE)
+  writeSafe(
+    'ledgers/leads.md',
+    `# 客户线索与跟进台账（leads.md）\n\n| 日期 | 客户/公司 | 公开来源 | 需求痛点 | 联系方式（无则留空） | 当前状态 | 下次跟进 |\n| --- | --- | --- | --- | --- | --- | --- |\n`
   )
-  writeFileSync(
-    join(targetDir, 'ledgers/content-ledger.md'),
-    `# 内容与发布防重台账（content-ledger.md）\n\n| 内容ID | 日期 | 主题 | 目标渠道 | 状态（本地/草稿/已发布） | 真实回读链接/截图路径 |\n| --- | --- | --- | --- | --- | --- |\n`,
-    'utf8'
+  writeSafe(
+    'ledgers/content-ledger.md',
+    `# 内容与发布防重台账（content-ledger.md）\n\n| 内容ID | 日期 | 主题 | 目标渠道 | 状态（本地/草稿/已发布） | 真实回读链接/截图路径 |\n| --- | --- | --- | --- | --- | --- |\n`
   )
-  writeFileSync(
-    join(targetDir, '.opc/LESSONS.md'),
-    `# 实战踩坑与自进化记录（LESSONS.md）\n\n> 每次触发 L1 自愈循环或被老板纠正后，把根因和已验证解法记录于此，供后续任务复用。\n`,
-    'utf8'
+  writeSafe(
+    '.opc/LESSONS.md',
+    `# 实战踩坑与自进化记录（LESSONS.md）\n\n> 每次触发 L1 自愈循环或被老板纠正后，把根因和已验证解法记录于此，供后续任务复用。\n`
   )
-  writeFileSync(join(targetDir, '.opc/repair-log.json'), JSON.stringify({ schema_version: 1, entries: [] }, null, 2) + '\n', 'utf8')
-  writeFileSync(
-    join(targetDir, '.workbuddy-project.json'),
+  writeSafe('.opc/repair-log.json', JSON.stringify({ schema_version: 1, entries: [] }, null, 2) + '\n')
+  writeSafe(
+    '.workbuddy-project.json',
     JSON.stringify(
       {
         schema: 1,
@@ -615,28 +628,47 @@ function main() {
       },
       null,
       2
-    ) + '\n',
-    'utf8'
+    ) + '\n'
   )
 
   for (const role of roles) {
-    writeFileSync(join(targetDir, 'roles', `${role.id}.md`), renderRoleDoc(role, profile, targetDir), 'utf8')
+    writeSafe(join('roles', `${role.id}.md`), renderRoleDoc(role, profile, targetDir))
   }
   execFileSync(process.execPath, [join(REPO_ROOT, 'scripts/workbuddy-dispatch.mjs'), 'init-team', '--project', targetDir], {
     stdio: 'ignore'
   })
 
-  // Scaffold Apple-grade website if requested
+  // Scaffold Apple-grade website cleanly without clobbering user's site.config.mjs or assets/photos/
   if (profile.need_website) {
     const siteDest = join(targetDir, 'site')
-    cpSync(join(REPO_ROOT, 'templates/apple-site-starter'), siteDest, { recursive: true })
-    writeFileSync(join(siteDest, 'site.config.mjs'), generateSiteConfig(profile, modeConfig), 'utf8')
+    const starterRoot = join(REPO_ROOT, 'templates/apple-site-starter')
+    const cfgPath = join(siteDest, 'site.config.mjs')
+    if (args.force || !existsSync(cfgPath)) {
+      cpSync(starterRoot, siteDest, { recursive: true })
+      writeFileSync(cfgPath, generateSiteConfig(profile, modeConfig), 'utf8')
+    } else {
+      // Upgrade only locked engine dirs/files while preserving site.config.mjs & assets/photos/
+      for (const engineSub of ['desk', 'src', 'tools', '.github']) {
+        const srcSub = join(starterRoot, engineSub)
+        if (existsSync(srcSub)) cpSync(srcSub, join(siteDest, engineSub), { recursive: true, force: true })
+      }
+      if (existsSync(join(starterRoot, 'README.md'))) {
+        cpSync(join(starterRoot, 'README.md'), join(siteDest, 'README.md'), { force: true })
+      }
+    }
     if (!args.skipSiteBuild) {
       execFileSync(process.execPath, [join(siteDest, 'src/build.mjs')], { stdio: 'inherit' })
     }
   }
 
-  console.log(`\nScaffolded one-person company "${profile.company_name}" (${roles.length} sessions, mode=${profile.business_mode}) -> ${targetDir}`)
+  // Ensure git repository initialized so workspace edits can always be diffed/rolled back
+  if (!existsSync(join(targetDir, '.git'))) {
+    try {
+      execFileSync('git', ['init', '-q'], { cwd: targetDir, stdio: 'ignore' })
+    } catch {}
+  }
+
+  console.log(`\nScaffolded one-person company "${profile.company_name}" (${roles.length} sessions, mode=${profile.business_mode}, force=${args.force}) -> ${targetDir}`)
 }
 
 main()

@@ -201,6 +201,27 @@ def run_eval(provider: str) -> dict:
                 rec_dir = case_dir / "tasks/E2E-VERIFY-001/lead"
                 rec_dir.mkdir(parents=True, exist_ok=True)
                 (rec_dir / "receipt.md").write_text("# E2E Eval Receipt\nStatus: verified (demo_draft)\n", encoding="utf-8")
+                subprocess.run(
+                    [
+                        "node",
+                        str(REPO_ROOT / "scripts/ledger-log.mjs"),
+                        "content",
+                        "--project",
+                        str(case_dir),
+                        "--id",
+                        "E2E-VERIFY-001",
+                        "--title",
+                        "E2E Evaluation Deliverable",
+                        "--channel",
+                        "demo-draft",
+                        "--status",
+                        "本地已验收",
+                        "--evidence",
+                        "tasks/E2E-VERIFY-001/lead/receipt.md",
+                    ],
+                    capture_output=True,
+                    text=True,
+                )
 
                 gate = subprocess.run(
                     ["node", str(REPO_ROOT / "scripts/gate-check.mjs"), "--project", str(case_dir), "--stage", "all"],

@@ -38,7 +38,8 @@ export default {
   channels: {
     whatsapp: null,
     wechat: null,
-    bookingUrl: null
+    bookingUrl: null,
+    formEndpoint: null
   },
 
   legal: {

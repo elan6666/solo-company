@@ -2,7 +2,9 @@
 // Builds 7 full flagship pages + 404 + sitemap.xml + robots.txt directly from site.config.mjs
 // Run: node src/build.mjs
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { deflateSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import config from '../site.config.mjs'
 import { attr, brandWordmark, closer, cta, discussionBand, esc, faqSection, h, icon, link, localNav, p, tag, tx, words } from './ui.mjs'
@@ -648,6 +650,7 @@ function renderContact() {
   const waHref = waRaw ? (/^https?:\/\//i.test(waRaw) ? waRaw : `https://wa.me/${waRaw.replace(/\D+/g, '')}`) : ''
   const wechatId = String(ch.wechat || '').trim()
   const bookingHref = /^https?:\/\//i.test(String(ch.bookingUrl || '').trim()) ? String(ch.bookingUrl).trim() : ''
+  const formEndpoint = /^https?:\/\//i.test(String(ch.formEndpoint || '').trim()) ? String(ch.formEndpoint).trim() : ''
   const hasExtraChannels = Boolean(waHref || wechatId || bookingHref)
 
   const channelBlock = hasExtraChannels
@@ -664,7 +667,7 @@ function renderContact() {
     <div>
       ${p('Direct Engineering Desk|直連工程與商務團隊|直连工程与商务团队', 'overline')}
       ${h(1, 'Start a direct email conversation.|直接開啟電郵項目溝通。|直接开启邮件项目沟通。', 'display')}
-      ${p('Select your areas of interest and project stage to assemble a clean email brief—nothing is uploaded to external servers.|選擇關注系列與項目階段，即可一鍵整理結構化詢盤正文，直接拉起您的本地郵箱發送。|选择关注系列与项目阶段，即可一键整理结构化询盘正文，直接拉起您的本地邮箱发送。', 'lead')}
+      ${p('Select your areas of interest and project stage to assemble a clean email brief—nothing is uploaded to external servers unless online form submission is enabled.|選擇關注系列與項目階段，即可一鍵整理結構化詢盤正文，直接拉起您的本地郵箱發送。|选择关注系列与项目阶段，即可一键整理结构化询盘正文，直接拉起您的本地邮箱发送。', 'lead')}
       <div class="card" style="margin-top:24px">
         <span class="card-badge">${tx('Official Email|官方業務郵箱|官方业务邮箱')}</span>
         <h3><a href="mailto:${email}">${email}</a></h3>
@@ -673,7 +676,7 @@ function renderContact() {
       ${channelBlock}
     </div>
 
-    <div id="brief-composer" class="card" data-email="${email}">
+    <div id="brief-composer" class="card" data-email="${email}"${formEndpoint ? ` data-form-endpoint="${esc(formEndpoint)}"` : ''}>
       <div class="field">
         <label>${tx('1. Select Systems / Sample|1. 選擇關注系列或樣品|1. 选择关注系列或样品')}</label>
         <div class="chip-group" data-chip-group="zones">
@@ -693,9 +696,16 @@ function renderContact() {
 
       <div class="field">
         <label for="project-name">${tx('Project or Company Name|項目名稱或公司名|项目名称或公司名')}</label>
-        <input id="project-name" type="text" placeholder="e.g. Marina Tower · Dubai / ABC Engineering">
+        <input id="project-name" type="text" placeholder="e.g. Harbor Terminal / ABC Engineering">
       </div>
-
+      ${
+        formEndpoint
+          ? `<div class="field">
+        <label for="reply-email">${tx('Your Business Email|您的聯絡郵箱|您的联系邮箱')}</label>
+        <input id="reply-email" type="email" placeholder="name@company.com">
+      </div>`
+          : ''
+      }
       <div class="field">
         <label for="project-question">${tx('Specifications, Quantity & Delivery Destination|規格要求、預估數量與收件地區|规格要求、预估数量与收件地区')}</label>
         <textarea id="project-question"></textarea>
@@ -705,6 +715,7 @@ function renderContact() {
 
       <div class="action-row">
         <a id="brief-mailto" class="btn btn-primary" href="mailto:${email}">${icon('mail')}${tx('Open Email Draft|開啟郵件草稿|打开邮件草稿')}</a>
+        ${formEndpoint ? `<button type="button" id="brief-submit-btn" class="btn btn-primary">${tx('Send Enquiry Online|線上直接提交|在线直接提交')}</button>` : ''}
         <button type="button" id="brief-copy-btn" class="btn btn-ghost">${icon('copy')}${tx('Copy Brief|複製正文|复制正文')}</button>
       </div>
       <div id="brief-copy-status" class="form-status" aria-live="polite"></div>
@@ -784,11 +795,83 @@ writeFileSync(
   'utf8'
 )
 
+// Zero-dependency deterministic 1200x630 PNG generator (fallback if rsvg-convert is absent)
+function crc32(buf) {
+  let c = 0xffffffff
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i]
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0)
+  }
+  return (c ^ 0xffffffff) >>> 0
+}
+function pngChunk(type, data) {
+  const head = Buffer.from(type, 'ascii')
+  const len = Buffer.alloc(4)
+  len.writeUInt32BE(data.length, 0)
+  const body = Buffer.concat([head, data])
+  const crc = Buffer.alloc(4)
+  crc.writeUInt32BE(crc32(body), 0)
+  return Buffer.concat([len, body, crc])
+}
+function parseHexRgb(hex) {
+  const clean = String(hex || '#6edacc').replace(/^#/, '')
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0').slice(0, 6)
+  return [parseInt(full.slice(0, 2), 16) || 110, parseInt(full.slice(2, 4), 16) || 218, parseInt(full.slice(4, 6), 16) || 204]
+}
+function writeSolidPng(outPath, w, h, hex) {
+  const [ar, ag, ab] = parseHexRgb(hex)
+  const stride = w * 3 + 1
+  const raw = Buffer.alloc(stride * h)
+  for (let y = 0; y < h; y++) {
+    const rowStart = y * stride
+    raw[rowStart] = 0
+    const isBand = y >= 92 && y <= 98
+    const isFrame = y === 48 || y === h - 48
+    for (let x = 0; x < w; x++) {
+      const idx = rowStart + 1 + x * 3
+      const accentBar = isBand && x >= 84 && x <= 220
+      const gridLine = (x % 64 === 0 || y % 64 === 0) && x > 48 && x < w - 48 && y > 48 && y < h - 48
+      const border = (isFrame && x >= 48 && x <= w - 48) || ((x === 48 || x === w - 48) && y >= 48 && y <= h - 48)
+      if (accentBar) {
+        raw[idx] = ar; raw[idx + 1] = ag; raw[idx + 2] = ab
+      } else if (border) {
+        raw[idx] = Math.round(ar * 0.45); raw[idx + 1] = Math.round(ag * 0.45); raw[idx + 2] = Math.round(ab * 0.45)
+      } else if (gridLine) {
+        raw[idx] = 24; raw[idx + 1] = 29; raw[idx + 2] = 35
+      } else {
+        raw[idx] = 8 + Math.round((y / h) * 8)
+        raw[idx + 1] = 9 + Math.round((y / h) * 11)
+        raw[idx + 2] = 11 + Math.round((x / w) * 10)
+      }
+    }
+  }
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(w, 0)
+  ihdr.writeUInt32BE(h, 4)
+  ihdr[8] = 8; ihdr[9] = 2; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0
+  const png = Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0))
+  ])
+  writeFileSync(outPath, png)
+}
+
 writeFileSync(
   'assets/generated/og-card.svg',
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><defs><pattern id="og-grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M 48 0 L 0 0 0 48" fill="none" stroke="rgba(148,163,184,0.12)" stroke-width="1"/></pattern></defs><rect width="1200" height="630" fill="#08090a"/><rect width="1200" height="630" fill="url(#og-grid)"/><rect x="84" y="96" width="56" height="4" rx="2" fill="${esc(accentHex)}"/><text x="84" y="156" fill="${esc(accentHex)}" font-family="-apple-system,Helvetica Neue,sans-serif" font-size="22" font-weight="600" letter-spacing="1.8">${esc(shortBrandEn.toUpperCase())}</text><text x="84" y="290" fill="#f5f5f7" font-family="-apple-system,Helvetica Neue,sans-serif" font-size="58" font-weight="700" letter-spacing="-1.5">${esc(config.brand.nameEn.slice(0, 36))}</text><text x="84" y="365" fill="#b8bbbe" font-family="-apple-system,Helvetica Neue,sans-serif" font-size="26">${esc(words(config.brand.tagline)[0].slice(0, 74))}</text><text x="84" y="534" fill="#94a3b8" font-family="ui-monospace,Menlo,monospace" font-size="20">${esc(config.brand.domain.replace(/^https?:\/\//, ''))} · ${esc(config.brand.email)}</text></svg>\n`,
   'utf8'
 )
+
+let ogPngDone = false
+try {
+  execFileSync('rsvg-convert', ['-w', '1200', '-h', '630', 'assets/generated/og-card.svg', '-o', 'assets/generated/og-card.png'], { stdio: 'ignore' })
+  ogPngDone = existsSync('assets/generated/og-card.png')
+} catch {}
+if (!ogPngDone) {
+  writeSolidPng('assets/generated/og-card.png', 1200, 630, accentHex)
+}
 
 function buildJsonLd(page) {
   const org = {
@@ -856,7 +939,61 @@ const searchIndexPayload = JSON.stringify([
   ...config.products.map(pr => ({ url: `products.html#prod-${pr.id}`, title: words(pr.name), keywords: `${pr.material} ${pr.sizeRange}` }))
 ])
 
-const prePaintScript = `<script>(()=>{try{var q=new URLSearchParams(location.search),t=q.get('theme')||localStorage.getItem('opc-site-appearance')||'auto';var h=new Date().getHours();document.documentElement.dataset.theme=t==='light'||t==='dark'?t:(h>=7&&h<19?'light':'dark');}catch(e){}})();</script>`
+const prePaintScript = `<script>(()=>{try{var q=new URLSearchParams(location.search),r=document.documentElement,t=q.get('theme')||localStorage.getItem('opc-site-appearance')||'auto';var h=new Date().getHours();r.dataset.theme=t==='light'||t==='dark'?t:(h>=7&&h<19?'light':'dark');}catch(e){}})();</script>`
+
+function hreflangLinks(page) {
+  if (page === '404') return ''
+  const file = page === 'index' ? '' : `${page}.html`
+  const items = langs.map((code, idx) => {
+    const href = idx === 0 ? `${base}${file}` : `${base}${code.toLowerCase()}/${file}`
+    return `<link rel="alternate" hreflang="${esc(code)}" href="${esc(href)}">`
+  })
+  items.push(`<link rel="alternate" hreflang="x-default" href="${esc(base + file)}">`)
+  return items.join('\n  ')
+}
+
+function localizeHtml(rootHtml, targetLang, page) {
+  const key = targetLang === 'zh-HK' ? 'hk' : targetLang === 'zh-CN' ? 'cn' : 'en'
+  const idx = key === 'hk' ? 1 : key === 'cn' ? 2 : 0
+  const sub = targetLang.toLowerCase()
+  const file = page === 'index' ? '' : `${page}.html`
+  const localCanonical = `${base}${sub}/${file}`
+  const shortLoc =
+    key === 'hk'
+      ? config.brand.shortNameHk || config.brand.shortNameZh || config.brand.nameHk || config.brand.nameZh || shortBrandEn
+      : key === 'cn'
+        ? config.brand.shortNameZh || config.brand.nameZh || shortBrandEn
+        : shortBrandEn
+  const sep = key === 'en' ? ' | ' : '｜'
+  const locTitle = esc(`${shortLoc}${sep}${words(TITLES[page])[idx]}`)
+  const locDesc = esc(words(config.brand.tagline)[idx])
+  const badgeTxt = key === 'hk' ? '繁' : key === 'cn' ? '简' : 'EN'
+
+  let out = rootHtml
+  out = out.replace(`<html lang="${esc(langs[0])}"`, `<html lang="${esc(targetLang)}" data-page-lang="${esc(targetLang)}"`)
+  out = out.replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${esc(localCanonical)}">`)
+  out = out.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${locDesc}">`)
+  out = out.replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${locTitle}">`)
+  out = out.replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${locDesc}">`)
+  out = out.replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${esc(localCanonical)}">`)
+  out = out.replace(/(<title data-en="[^"]*" data-hk="[^"]*" data-cn="[^"]*">)[^<]*(<\/title>)/, `$1${locTitle}$2`)
+  out = out.replace(/(data-en="[^"]*"\s+data-hk="([^"]*)"\s+data-cn="([^"]*)")>[^<]*/g, (_, attrs, hk, cn) => `${attrs}>${key === 'hk' ? hk : cn}`)
+  for (const prop of ['aria-label', 'placeholder', 'alt']) {
+    const re = new RegExp(`${prop}="[^"]*"\\s+data-en-${prop}="([^"]*)"\\s+data-hk-${prop}="([^"]*)"\\s+data-cn-${prop}="([^"]*)"`, 'g')
+    out = out.replace(re, (_, enV, hkV, cnV) => {
+      const val = key === 'hk' ? hkV : key === 'cn' ? cnV : enV
+      return `${prop}="${val}" data-en-${prop}="${enV}" data-hk-${prop}="${hkV}" data-cn-${prop}="${cnV}"`
+    })
+  }
+  out = out.replace(/(class="utility language-key"[\s\S]*?<span>)EN(<\/span>)/, `$1${badgeTxt}$2`)
+  out = out.replace(/(<button type="button" data-lang=")([^"]+)(" aria-pressed=")(?:true|false)(")/g, (_, a, code, b, c) => `${a}${code}${b}${String(code === targetLang)}${c}`)
+  out = out.replace(/((?:href|src|data-light-src|data-dark-src)=")(desk\/|assets\/|favicon\.svg)/g, (_, pfx, rest) => `${pfx}../${rest}`)
+  return out
+}
+
+for (const langCode of langs.slice(1)) {
+  ensureDir(langCode.toLowerCase())
+}
 
 for (const [page, render] of Object.entries(RENDERERS)) {
   const [tEn, tHk, tCn] = words(TITLES[page])
@@ -868,14 +1005,14 @@ for (const [page, render] of Object.entries(RENDERERS)) {
   const fullCn = esc(`${shortCn}｜${tCn}`)
   const desc = esc(words(config.brand.tagline)[0])
   const canonical = base + (page === 'index' ? '' : `${page}.html`)
-  const ogImg = `${base}assets/generated/og-card.svg`
+  const ogImg = `${base}assets/generated/og-card.png`
 
   const html = `<!doctype html>
 <html lang="${esc(langs[0])}" data-preset="${esc(preset)}" data-langs="${esc(langs.join(','))}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  ${page === '404' ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(canonical)}">`}
+  ${page === '404' ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(canonical)}">\n  ${hreflangLinks(page)}`}
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <meta name="theme-color" content="#08090a">
   <meta name="description" content="${desc}">
@@ -884,7 +1021,10 @@ for (const [page, render] of Object.entries(RENDERERS)) {
   <meta property="og:type" content="website">
   <meta property="og:url" content="${esc(canonical)}">
   <meta property="og:image" content="${esc(ogImg)}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="${esc(ogImg)}">
   <title data-en="${fullEn}" data-hk="${fullHk}" data-cn="${fullCn}">${fullEn}</title>
   ${prePaintScript}
   ${themeOverrideCss}
@@ -904,12 +1044,23 @@ ${footer(page)}
 </html>
 `
   writeFileSync(`${page}.html`, html, 'utf8')
+  if (page !== '404') {
+    for (const langCode of langs.slice(1)) {
+      writeFileSync(`${langCode.toLowerCase()}/${page}.html`, localizeHtml(html, langCode, page), 'utf8')
+    }
+  }
 }
 
-const urls = Object.keys(RENDERERS)
-  .filter(k => k !== '404')
-  .map(k => `  <url><loc>${base}${k === 'index' ? '' : `${k}.html`}</loc></url>`)
-  .join('\n')
+const allSitemapLocs = []
+for (const k of Object.keys(RENDERERS)) {
+  if (k === '404') continue
+  const file = k === 'index' ? '' : `${k}.html`
+  allSitemapLocs.push(`${base}${file}`)
+  for (const langCode of langs.slice(1)) {
+    allSitemapLocs.push(`${base}${langCode.toLowerCase()}/${file}`)
+  }
+}
+const urls = allSitemapLocs.map(loc => `  <url><loc>${loc}</loc></url>`).join('\n')
 writeFileSync(
   'sitemap.xml',
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,

@@ -7,8 +7,13 @@
 //   node scripts/workbuddy-dispatch.mjs dispatch --project <dir> --task <ID> --role <role> --title <title> [--brief-file <md> | --brief <txt>] [--input-file <path>] [--mode handoff|subagent-api] [--provider deepseek|glm|openai]
 //   node scripts/workbuddy-dispatch.mjs verify --project <dir> --task <ID> --role <role>
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { homedir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const SCRIPTS_DIR = resolve(fileURLToPath(new URL('.', import.meta.url)))
+const PHONE_RE = /(?:\+86|\+971|\+\d{1,3}[-\s])\d[\d-\s]{6,14}\d|(?<!\d)1[3-9]\d{9}(?!\d)/
 
 function parseArgs(argv) {
   const cmd = argv[0] && !argv[0].startsWith('--') ? argv[0] : ''
@@ -321,11 +326,20 @@ async function main() {
         else if (st.isFile()) {
           produced.push(`tasks/${args.task}/${args.role}/${rel}`)
           const text = readFileSync(full, 'utf8')
-          if (SECRET_RE.test(text)) issues.push(`Artifact ${rel} triggered secret/TODO/personal-email policy violation.`)
+          if (SECRET_RE.test(text) || PHONE_RE.test(text)) {
+            issues.push(`Artifact ${rel} triggered secret/TODO/personal-email/phone policy violation.`)
+          }
         }
       }
     }
     walkRoleDir(roleDir)
+    if (existsSync(join(projectDir, 'COMPANY_TRUTH.md')) && existsSync(join(SCRIPTS_DIR, 'truth-lint.mjs'))) {
+      try {
+        execFileSync(process.execPath, [join(SCRIPTS_DIR, 'truth-lint.mjs'), '--project', projectDir], { stdio: 'pipe' })
+      } catch (err) {
+        issues.push(`truth-lint.mjs violation:\n${(err.stdout || err.stderr || err.message).toString().trim()}`)
+      }
+    }
     const verified = issues.length === 0
     console.log(
       JSON.stringify(

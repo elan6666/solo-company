@@ -33,8 +33,12 @@ jobs:
         run: |
           mkdir -p dist
           cp -r desk assets *.html sitemap.xml robots.txt favicon.svg _headers _redirects dist/
+          for d in zh-cn zh-hk en; do
+            if [ -d "$d" ]; then cp -r "$d" dist/; fi
+          done
           test -s dist/index.html
           test -s dist/_headers
+          test -s dist/assets/generated/og-card.png
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3

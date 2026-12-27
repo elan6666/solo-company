@@ -2,18 +2,23 @@
 
 新手最常遇到的崩溃是：AI 每次新开无痕浏览器都要重新扫码登录，或者乱动老板自己日常看网页的 Chrome。本手册把浏览器环境彻底标准化。
 
-## 1. 启动项目专属固定浏览器
+## 1. 固定公司浏览器选型与并发锁
 
-运行一键初始化脚本（默认创建一个独立的 Chrome Profile 保存在 `<项目目录>/.browser/company-profile`，与日常 Chrome 完全互不干扰；如果在 WorkBuddy 内置浏览器或 ego 独立空间里使用，同样遵循独立空间原则）：
+1. **优先推荐 `ego lite`（`ego-browser`）**：如果老板已安装 `ego lite`，其内置独立 TaskSpace 与人类共享登录态，在知识星球、Shopee、后台网页操作中最稳（只需老板在浏览器窗口扫码登录一次，即可由 AI 接力完成写文章/填草稿）。
+2. **备用方案 · 独立 Chrome Profile（`browser-init.mjs`）**：若无 `ego lite`，运行一键脚本创建项目专属 Chrome Profile（保存在 `<项目目录>/.browser/company-profile`，Chrome 136+ 强制要求独立目录）：
 
 ```bash
 node "$SOLO_ROOT/scripts/browser-init.mjs" --project "<项目目录>" --port 9222
 ```
 
-脚本会检查：
-- 端口 `9222` 是否已有专属浏览器在跑（已有则复用，不重复拉起）；
-- 若未运行，自动用独立 `--user-data-dir=<项目目录>/.browser/company-profile` 启动 Chrome（Chrome 136+ 必须使用独立目录才允许 CDP 调试）；
-- 将 `.browser/` 确保加入 `.gitignore`，严防登录 Cookie 被误提交到 Git！
+3. **代码级单浏览器并发锁（严防多会话抢标签页）**：
+   操作公司浏览器前先抢锁，完成后立刻释放（同一时间只允许 1 个岗位持锁，其他人抢锁会收到 `exit 3` 阻断；超过 30 分钟或原进程退出自动回收）：
+   ```bash
+   node "$SOLO_ROOT/scripts/browser-init.mjs" --project "<项目目录>" --acquire --owner web_publish --task TASK-001
+   # ... 浏览器操作与截图核验 ...
+   node "$SOLO_ROOT/scripts/browser-init.mjs" --project "<项目目录>" --release --owner web_publish
+   ```
+   同时脚本自动确保 `.browser/` 在 `.gitignore` 中，严防登录 Cookie 被提交到 Git。
 
 ## 2. 按依赖顺序生成《新手账号登录打卡表》
 
@@ -41,5 +46,5 @@ node "$SOLO_ROOT/scripts/browser-init.mjs" --project "<项目目录>" --port 922
 2. **每登录完一批，截图核验**：
    - 老板回复“登录好了”后，Agent 访问目标后台页并**先截图确认**右上角头像/控制台菜单真实可见，再记录到 `STATE.md` 的《账号登录台账》中。
    - **SPA 导航防坑**：很多后台（ERP/社媒创作者后台）是单页应用，`page.goto` 等 `load` 容易超时；遇到超时先捕获异常再等待 2–3 秒并截图观察真实画面，不要误判为网络故障。
-3. **多会话浏览器串行约定**：
-   - 固定公司浏览器默认归「官网与发布岗」独占操作；其他岗位如需查网页只读资料，优先使用命令行/无头抓取，严禁两个会话同时抢同一个浏览器标签页。
+3. **多会话浏览器并发锁约定**：
+   - 任何岗位操作公司浏览器前均须调用 `browser-init.mjs --acquire --owner <role>`，切勿绕过硬锁直接抢同一浏览器窗格；仅需查公开网页只读资料时优先使用命令行抓取。

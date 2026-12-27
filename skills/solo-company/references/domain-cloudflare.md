@@ -39,7 +39,7 @@ node "$SOLO_ROOT/scripts/domain-check.mjs" "<品牌英文词或slug>" --hk <true
    - 核对 `.github/workflows/pages.yml` 中的 `--project-name=<PROJECT_NAME>` 与实际一致。
 4. **绑定自定义域名与验证**：
    - 在 Cloudflare Pages 项目 → `Custom domains` 添加 `yourdomain.com` 和 `www.yourdomain.com`，Cloudflare 自动签发 SSL 证书；
-   - 推送 `main` 分支后，确认 GitHub Actions 绿色通过（仓库模板已自动随 `dist/` 发布 `_headers` 安全头、`_redirects`、`favicon.svg` 与 `og-card.svg`）。
+   - 推送 `main` 分支后，确认 GitHub Actions 绿色通过（仓库模板已自动随 `dist/` 发布 `_headers` 安全头、`_redirects`、`favicon.svg`、真 PNG 社媒图 `og-card.png` 与多语言预渲染目录 `zh-cn/`、`zh-hk/`）。
 
 > **Cloudflare SSL/TLS 关键避坑**：域名转入 Cloudflare 后，务必将 `SSL/TLS` 加密模式设为 **`Full (strict)`**，切勿停留在默认 `Flexible`（会导致重定向死循环或混合内容降级）。
 

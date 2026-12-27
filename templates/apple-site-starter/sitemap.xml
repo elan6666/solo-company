@@ -1,11 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://apexshield.example/</loc></url>
+  <url><loc>https://apexshield.example/zh-cn/</loc></url>
+  <url><loc>https://apexshield.example/zh-hk/</loc></url>
   <url><loc>https://apexshield.example/products.html</loc></url>
+  <url><loc>https://apexshield.example/zh-cn/products.html</loc></url>
+  <url><loc>https://apexshield.example/zh-hk/products.html</loc></url>
   <url><loc>https://apexshield.example/compare.html</loc></url>
+  <url><loc>https://apexshield.example/zh-cn/compare.html</loc></url>
+  <url><loc>https://apexshield.example/zh-hk/compare.html</loc></url>
   <url><loc>https://apexshield.example/cases.html</loc></url>
+  <url><loc>https://apexshield.example/zh-cn/cases.html</loc></url>
+  <url><loc>https://apexshield.example/zh-hk/cases.html</loc></url>
   <url><loc>https://apexshield.example/support.html</loc></url>
+  <url><loc>https://apexshield.example/zh-cn/support.html</loc></url>
+  <url><loc>https://apexshield.example/zh-hk/support.html</loc></url>
   <url><loc>https://apexshield.example/about.html</loc></url>
+  <url><loc>https://apexshield.example/zh-cn/about.html</loc></url>
+  <url><loc>https://apexshield.example/zh-hk/about.html</loc></url>
   <url><loc>https://apexshield.example/privacy.html</loc></url>
+  <url><loc>https://apexshield.example/zh-cn/privacy.html</loc></url>
+  <url><loc>https://apexshield.example/zh-hk/privacy.html</loc></url>
   <url><loc>https://apexshield.example/contact.html</loc></url>
+  <url><loc>https://apexshield.example/zh-cn/contact.html</loc></url>
+  <url><loc>https://apexshield.example/zh-hk/contact.html</loc></url>
 </urlset>

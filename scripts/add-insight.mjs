@@ -6,17 +6,21 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const SCRIPTS_DIR = resolve(fileURLToPath(new URL('.', import.meta.url)))
 
 function parseArgs(argv) {
   const args = { noBuild: false, allowExample: false }
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--site') args.site = argv[++i]
+    else if (argv[i] === '--project') args.project = argv[++i]
     else if (argv[i] === '--json') args.json = argv[++i]
     else if (argv[i] === '--title') args.title = argv[++i]
     else if (argv[i] === '--summary') args.summary = argv[++i]
     else if (argv[i] === '--tag') args.tag = argv[++i]
     else if (argv[i] === '--date') args.date = argv[++i]
+    else if (argv[i] === '--id') args.id = argv[++i]
     else if (argv[i] === '--no-build') args.noBuild = true
     else if (argv[i] === '--allow-example') args.allowExample = true
   }
@@ -24,10 +28,33 @@ function parseArgs(argv) {
 }
 
 const FORBIDDEN_RE = /\bTODO\b|\bTBD\b|\bFIXME\b|\bLorem ipsum\b|@(?:qq\.com|163\.com|126\.com)\b|\bsk-[A-Za-z0-9_-]{20,}\b/i
-const MOBILE_RE = /(?<!\d)1[3-9]\d{9}(?!\d)/
+const MOBILE_RE = /(?:\+86|\+971|\+\d{1,3}[-\s])\d[\d-\s]{6,14}\d|(?<!\d)1[3-9]\d{9}(?!\d)/
 
 function englishPart(tuple) {
   return String(tuple || '').split('|')[0].trim()
+}
+
+function tokenSet(str) {
+  return new Set(
+    englishPart(str)
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(w => w.length > 2)
+  )
+}
+
+function isNearDuplicateTitle(aStr, bStr) {
+  const aKey = englishPart(aStr).toLowerCase()
+  const bKey = englishPart(bStr).toLowerCase()
+  if (!aKey || !bKey) return false
+  if (aKey === bKey) return true
+  const a = tokenSet(aStr)
+  const b = tokenSet(bStr)
+  if (a.size < 3 || b.size < 3) return false
+  const inter = [...a].filter(x => b.has(x)).length
+  const union = new Set([...a, ...b]).size
+  return inter / union >= 0.65
 }
 
 function validateInsight(item, languages) {
@@ -87,12 +114,12 @@ async function main() {
   validateInsight(insight, cfg.languages)
 
   if (!Array.isArray(cfg.insights)) cfg.insights = []
-  const key = englishPart(insight.title).toLowerCase()
-  const existingIdx = cfg.insights.findIndex(it => englishPart(it.title).toLowerCase() === key)
+  const existingIdx = cfg.insights.findIndex(it => isNearDuplicateTitle(it.title, insight.title))
   let action = 'inserted'
   if (existingIdx >= 0) {
+    const exactMatch = englishPart(cfg.insights[existingIdx].title).toLowerCase() === englishPart(insight.title).toLowerCase()
     cfg.insights[existingIdx] = insight
-    action = 'updated'
+    action = exactMatch ? 'updated' : 'updated_similar'
   } else {
     cfg.insights.unshift(insight)
   }
@@ -100,17 +127,54 @@ async function main() {
   const nextSource = `// Managed via site.config.mjs & scripts/add-insight.mjs\n// Run: node src/build.mjs && node tools/check-build.mjs\nexport default ${JSON.stringify(cfg, null, 2)}\n`
   writeFileSync(configPath, nextSource, 'utf8')
 
+  const projectDir = args.project
+    ? resolve(args.project)
+    : existsSync(join(siteDir, '..', 'COMPANY_TRUTH.md'))
+      ? resolve(siteDir, '..')
+      : null
+
   if (!args.noBuild) {
     try {
       execFileSync(process.execPath, [join(siteDir, 'src/build.mjs')], { cwd: siteDir, encoding: 'utf8', stdio: 'pipe' })
       const checkArgs = [join(siteDir, 'tools/check-build.mjs')]
       if (args.allowExample) checkArgs.push('--allow-example')
       execFileSync(process.execPath, checkArgs, { cwd: siteDir, encoding: 'utf8', stdio: 'pipe' })
+      if (projectDir && existsSync(join(SCRIPTS_DIR, 'truth-lint.mjs'))) {
+        execFileSync(process.execPath, [join(SCRIPTS_DIR, 'truth-lint.mjs'), '--project', projectDir], { encoding: 'utf8', stdio: 'pipe' })
+      }
     } catch (err) {
       writeFileSync(configPath, backupText, 'utf8')
-      console.error(`Build/check failed after adding insight; rolled back site.config.mjs cleanly:\n${(err.stderr || err.stdout || err.message).toString().trim()}`)
+      console.error(`Build/check/truth-lint failed after adding insight; rolled back site.config.mjs cleanly:\n${(err.stderr || err.stdout || err.message).toString().trim()}`)
       process.exit(1)
     }
+  }
+
+  if (projectDir && existsSync(join(SCRIPTS_DIR, 'ledger-log.mjs'))) {
+    const contentId =
+      args.id ||
+      `INSIGHT-${insight.date}-${englishPart(insight.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24).replace(/^-|-$/g, '')}`
+    execFileSync(
+      process.execPath,
+      [
+        join(SCRIPTS_DIR, 'ledger-log.mjs'),
+        'content',
+        '--project',
+        projectDir,
+        '--id',
+        contentId,
+        '--date',
+        insight.date,
+        '--title',
+        englishPart(insight.title),
+        '--channel',
+        'website-insights',
+        '--status',
+        '本地预览已构建',
+        '--evidence',
+        'site/cases.html#insights'
+      ],
+      { encoding: 'utf8', stdio: 'pipe' }
+    )
   }
 
   console.log(

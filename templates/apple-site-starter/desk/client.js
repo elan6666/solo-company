@@ -61,7 +61,8 @@
       const url = new URL(target, document.baseURI);
       if (url.origin !== location.origin || !url.pathname.endsWith('.html')) return target;
       const theme = new URL(location.href).searchParams.get('theme');
-      if (currentLang !== SUPPORTED_LANGS[0]) url.searchParams.set('lang', currentLang);
+      const pageLang = root.dataset.pageLang || SUPPORTED_LANGS[0];
+      if (currentLang !== pageLang) url.searchParams.set('lang', currentLang);
       else url.searchParams.delete('lang');
       if (theme) url.searchParams.set('theme', theme);
       else url.searchParams.delete('theme');
@@ -107,8 +108,18 @@
   }
 
   const params = new URLSearchParams(location.search);
+  try {
+    const utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+    const captured = {};
+    utmKeys.forEach(k => { const v = params.get(k); if (v) captured[k] = v; });
+    if (Object.keys(captured).length) {
+      sessionStorage.setItem('opc-utm-meta', JSON.stringify(captured));
+    } else if (!sessionStorage.getItem('opc-utm-meta') && document.referrer && !document.referrer.startsWith(location.origin)) {
+      sessionStorage.setItem('opc-utm-meta', JSON.stringify({ referrer: new URL(document.referrer).hostname }));
+    }
+  } catch {}
   const initTheme = params.get('theme') || (() => { try { return localStorage.getItem(THEME_KEY); } catch { return null; } })() || 'auto';
-  const initLang = params.get('lang') || (() => { try { return localStorage.getItem(LANG_KEY); } catch { return null; } })() || SUPPORTED_LANGS[0] || 'en';
+  const initLang = params.get('lang') || root.dataset.pageLang || (() => { try { return localStorage.getItem(LANG_KEY); } catch { return null; } })() || SUPPORTED_LANGS[0] || 'en';
   applyTheme(initTheme, false);
   applyLang(initLang, false);
 
@@ -460,29 +471,46 @@
   window.addEventListener('resize', scheduleDraw);
   scheduleDraw();
 
-  // 9. Zero-Backend Contact Brief Composer (Chip Selectors + Mailto + Copy)
+  // 9. Zero-Backend Contact Brief Composer + UTM Source & Optional Form Endpoint
   const composer = $('#brief-composer');
   if (composer) {
     const email = composer.dataset.email || '';
+    const formEndpoint = composer.dataset.formEndpoint || '';
     const zones = all('[data-chip-group="zones"] button', composer);
     const stages = all('[data-chip-group="stage"] button', composer);
     const project = $('#project-name');
+    const replyEmail = $('#reply-email');
     const question = $('#project-question');
     const preview = $('#brief-preview-text');
     const status = $('#brief-copy-status');
     const mailto = $('#brief-mailto');
+    const submitBtn = $('#brief-submit-btn');
     const copyBtn = $('#brief-copy-btn');
+
+    function getSourceSummary() {
+      try {
+        const raw = sessionStorage.getItem('opc-utm-meta');
+        if (!raw) return '';
+        const obj = JSON.parse(raw);
+        return Object.entries(obj).map(([k, v]) => `${k}=${v}`).join(', ');
+      } catch {
+        return '';
+      }
+    }
 
     function renderBrief() {
       if (status) status.textContent = '';
       const activeZones = zones.filter(b => b.classList.contains('is-selected')).map(b => b.textContent.trim());
       const activeStage = (stages.find(b => b.classList.contains('is-selected')) || stages[0])?.textContent.trim() || '-';
+      const src = getSourceSummary();
       const lines = [
         tr('Hello Team,', '團隊你好，', '团队你好，'),
         '',
         project?.value.trim() ? tr('Project / Company: ', '項目 / 公司：', '项目 / 公司：') + project.value.trim() : null,
+        replyEmail?.value.trim() ? tr('Reply Email: ', '回覆郵箱：', '回复邮箱：') + replyEmail.value.trim() : null,
         tr('Stage: ', '項目階段：', '项目阶段：') + activeStage,
         activeZones.length ? tr('Focus Areas: ', '關注系列：', '关注系列：') + activeZones.join(', ') : null,
+        src ? tr('Source: ', '訪問來源：', '访问来源：') + src : null,
         question?.value.trim() ? '\n' + question.value.trim() : null,
         '',
         tr('Thank you.', '謝謝。', '谢谢。')
@@ -502,7 +530,33 @@
       };
     });
     project?.addEventListener('input', renderBrief);
+    replyEmail?.addEventListener('input', renderBrief);
     question?.addEventListener('input', renderBrief);
+    submitBtn?.addEventListener('click', async () => {
+      if (!formEndpoint) return;
+      submitBtn.disabled = true;
+      if (status) status.textContent = tr('Sending...', '正在提交...', '正在提交...');
+      try {
+        const res = await fetch(formEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            project: project?.value.trim() || '',
+            email: replyEmail?.value.trim() || '',
+            stage: (stages.find(b => b.classList.contains('is-selected')) || stages[0])?.textContent.trim() || '',
+            systems: zones.filter(b => b.classList.contains('is-selected')).map(b => b.textContent.trim()),
+            source: getSourceSummary(),
+            brief: preview?.textContent || ''
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (status) status.textContent = tr('Enquiry submitted online.', '已成功線上提交詢盤。', '已成功在线提交询盘。');
+      } catch {
+        if (status) status.textContent = tr('Online submission failed; please use Open Email Draft instead.', '線上提交失敗，請改用左側「開啟郵件草稿」發送。', '在线提交失败，请改用左侧“打开邮件草稿”发送。');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
     copyBtn?.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(preview?.textContent || '');

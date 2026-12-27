@@ -5,6 +5,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const SCRIPTS_DIR = resolve(fileURLToPath(new URL('.', import.meta.url)))
 
 function parseArgs(argv) {
   const args = { stage: 'all', allowExample: false }
@@ -94,7 +97,7 @@ function main() {
     if (!existsSync(join(siteDir, 'site.config.mjs')) || !existsSync(join(siteDir, 'tools/check-build.mjs'))) {
       issues.push('[stage5] need_website=true but site/ starter files are missing')
     } else {
-      for (const reqFile of ['privacy.html', '_headers', 'favicon.svg']) {
+      for (const reqFile of ['privacy.html', '_headers', 'favicon.svg', 'assets/generated/og-card.png']) {
         if (!existsSync(join(siteDir, reqFile))) {
           issues.push(`[stage5] Missing production asset site/${reqFile} (run node site/src/build.mjs)`)
         }
@@ -105,6 +108,11 @@ function main() {
         execFileSync(process.execPath, checkArgs, { stdio: 'pipe' })
       } catch (err) {
         issues.push(`[stage5] site/tools/check-build.mjs failed:\n${(err.stderr || err.stdout || err.message).toString().trim()}`)
+      }
+      try {
+        execFileSync(process.execPath, [join(SCRIPTS_DIR, 'truth-lint.mjs'), '--project', projectDir], { stdio: 'pipe' })
+      } catch (err) {
+        issues.push(`[stage5] truth-lint.mjs fact/PII violation:\n${(err.stdout || err.stderr || err.message).toString().trim()}`)
       }
     }
   }
@@ -138,6 +146,19 @@ function main() {
     }
     if (!foundReceipt) {
       issues.push('[stage7] No real end-to-end verification receipt found under tasks/<TASK_ID>/')
+    }
+    const ledgerPath = join(projectDir, 'ledgers/content-ledger.md')
+    if (existsSync(ledgerPath)) {
+      const dataRows = readFileSync(ledgerPath, 'utf8')
+        .split(/\r?\n/)
+        .filter(l => l.startsWith('| ') && !l.startsWith('| 内容ID') && !l.startsWith('| ---'))
+      if (dataRows.length === 0) {
+        issues.push('[stage7] ledgers/content-ledger.md has no logged deliverable rows (use scripts/ledger-log.mjs content)')
+      }
+    }
+    const statePath = join(projectDir, 'STATE.md')
+    if (foundReceipt && existsSync(statePath) && /- \[ \] Stage 7/.test(readFileSync(statePath, 'utf8'))) {
+      warnings.push('STATE.md still marks Stage 7 unchecked even though task receipt exists; update STATE.md.')
     }
   }
 

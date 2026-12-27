@@ -51,6 +51,9 @@ const CASES = [
   { page: 'privacy.html', w: 390, h: 844, lang: 'en', theme: 'light' },
   { page: 'contact.html', w: 390, h: 844, lang: 'en', theme: 'dark' }
 ]
+if (existsSync(join(root, 'zh-cn/index.html'))) {
+  CASES.push({ page: 'zh-cn/index.html', w: 390, h: 844, lang: 'zh-CN', theme: 'dark', preRendered: true })
+}
 
 const saveScreens = process.argv.includes('--screenshots')
 
@@ -84,7 +87,8 @@ async function main() {
     for (const c of CASES) {
       currentTag = `${c.page} ${c.w}x${c.h} ${c.lang} ${c.theme}`
       await page.setViewportSize({ width: c.w, height: c.h })
-      await page.goto(`${url}${c.page}?lang=${c.lang}&theme=${c.theme}`, { waitUntil: 'networkidle' })
+      const targetUrl = c.preRendered ? `${url}${c.page}?theme=${c.theme}` : `${url}${c.page}?lang=${c.lang}&theme=${c.theme}`
+      await page.goto(targetUrl, { waitUntil: 'networkidle' })
 
       const check = await page.evaluate(async () => {
         const imgs = [...document.images]
@@ -177,6 +181,14 @@ async function main() {
       if (firstColAfter !== secondOptionVal) {
         issues.push({ tag: currentTag, kind: 'compare-swap', detail: `Expected column 0 swap to ${secondOptionVal}, got ${firstColAfter}` })
       }
+    }
+
+    // 7. UTM attribution passthrough on contact.html
+    currentTag = 'interactions-utm'
+    await page.goto(`${url}contact.html?utm_source=linkedin&utm_campaign=b2b_launch&theme=dark`, { waitUntil: 'networkidle' })
+    const briefTxt = await page.locator('#brief-preview-text').textContent()
+    if (!briefTxt || !briefTxt.includes('utm_source=linkedin')) {
+      issues.push({ tag: currentTag, kind: 'utm', detail: 'UTM attribution was not reflected in #brief-preview-text' })
     }
 
     if (saveScreens) {

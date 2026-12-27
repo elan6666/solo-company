@@ -136,24 +136,51 @@ try {
     writeFileSync(pFile, JSON.stringify(tc.profile, null, 2), 'utf8')
 
     runNode('scripts/scaffold-company.mjs', ['--profile', pFile, '--target', dir])
-    for (const reqPage of ['site/support.html', 'site/privacy.html', 'site/_headers', 'site/_redirects', 'site/favicon.svg', 'site/assets/generated/og-card.svg']) {
+    for (const reqPage of ['site/support.html', 'site/privacy.html', 'site/_headers', 'site/_redirects', 'site/favicon.svg', 'site/assets/generated/og-card.svg', 'site/assets/generated/og-card.png']) {
       if (!existsSync(join(dir, reqPage))) {
         throw new Error(`${tc.name} missing generated ${reqPage} flagship artifact`)
       }
+    }
+    const ogMagic = readFileSync(join(dir, 'site/assets/generated/og-card.png')).subarray(0, 4)
+    if (!(ogMagic[0] === 0x89 && ogMagic[1] === 0x50 && ogMagic[2] === 0x4e && ogMagic[3] === 0x47)) {
+      throw new Error(`${tc.name} og-card.png is not a valid PNG`)
     }
     const indexHtml = readFileSync(join(dir, 'site/index.html'), 'utf8')
     if (!indexHtml.includes('application/ld+json')) {
       throw new Error(`${tc.name} site/index.html missing JSON-LD structured data`)
     }
+    if (indexHtml.includes('Pending Verification')) {
+      throw new Error(`${tc.name} site/index.html exposed Pending Verification marker`)
+    }
+    if (tc.profile.languages.includes('zh-CN')) {
+      if (!existsSync(join(dir, 'site/zh-cn/index.html')) || !indexHtml.includes('hreflang="zh-CN"')) {
+        throw new Error(`${tc.name} missing pre-rendered zh-cn/index.html or hreflang`)
+      }
+    }
     const genCfg = readFileSync(join(dir, 'site/site.config.mjs'), 'utf8')
-    if (!genCfg.includes('"shortNameZh"') || !genCfg.includes('"billboards"') || !genCfg.includes('"duets"') || !genCfg.includes('"channels"')) {
+    if (!genCfg.includes('"shortNameZh"') || !genCfg.includes('"billboards"') || !genCfg.includes('"duets"') || !genCfg.includes('"channels"') || !genCfg.includes('"formEndpoint"')) {
       throw new Error(`${tc.name} site.config.mjs missing flagship fields`)
     }
     runNode('scripts/gate-check.mjs', ['--project', dir, '--stage', 'stage3'])
     runNode('scripts/gate-check.mjs', ['--project', dir, '--stage', 'stage5'])
 
-    // Add a decomposed workflow SOP + test workbuddy-dispatch handoff + verify
+    // Add a decomposed workflow SOP + log to content ledger + test workbuddy-dispatch handoff + verify
     writeFileSync(join(dir, 'workflows/daily-primary.md'), '# Daily Primary SOP\n\nVerified workflow.\n', 'utf8')
+    runNode('scripts/ledger-log.mjs', [
+      'content',
+      '--project',
+      dir,
+      '--id',
+      'E2E-VERIFY-001',
+      '--title',
+      'E2E Primary Content',
+      '--channel',
+      'website-insights',
+      '--status',
+      '本地已验收',
+      '--evidence',
+      'tasks/E2E-VERIFY-001/lead/receipt.md'
+    ])
     const dispatchOut = runNode('scripts/workbuddy-dispatch.mjs', [
       'dispatch',
       '--project',
@@ -178,24 +205,49 @@ try {
       throw new Error(`${tc.name} workbuddy-dispatch verify failed`)
     }
     runNode('scripts/gate-check.mjs', ['--project', dir, '--stage', 'all'])
-    console.log(`[PASS] ${tc.name} (scaffold + Apple site prod artifacts + dispatch/verify + gate-check)`)
+    console.log(`[PASS] ${tc.name} (scaffold + PNG OG + zh-cn + ledger + dispatch/verify + gate-check)`)
   }
 
-  // 2b) Test add-insight.mjs (valid publish + invalid TODO rollback), repair-runner.mjs, site-live-check --offline & optimize-photos --dry-run
+  // 2b) Test non-destructive re-run, add-insight (dedup + TODO rollback), truth-lint negative block, browser lock conflict, repair-runner, site-live-check & optimize-photos
   {
     const sampleDir = join(tmpBase, TEST_PROFILES[0].name)
+    const pFile = join(sampleDir, 'input-profile.json')
+
+    // Non-destructive re-run must preserve ledgers/content-ledger.md and site.config.mjs
+    runNode('scripts/scaffold-company.mjs', ['--profile', pFile, '--target', sampleDir])
+    const ledgerAfterRerun = readFileSync(join(sampleDir, 'ledgers/content-ledger.md'), 'utf8')
+    if (!ledgerAfterRerun.includes('E2E-VERIFY-001')) {
+      throw new Error('Non-destructive scaffold re-run wiped ledgers/content-ledger.md!')
+    }
+
     const addOut = runNode('scripts/add-insight.mjs', [
+      '--project',
+      sampleDir,
       '--site',
       join(sampleDir, 'site'),
       '--title',
-      'Sample Batch Testing Protocol|樣品批次檢測規範|样品批次检测规范',
+      'Sample Batch Testing Protocol Guide|樣品批次檢測規範指南|样品批次检测规范指南',
       '--summary',
       'Standard verification checklist before bulk coastal delivery.|發貨前的標準鹽霧與批次核驗清單。|发货前的标准盐雾与批次核验清单。',
       '--allow-example'
     ])
     if (!addOut.includes('"status": "ok"')) throw new Error('add-insight.mjs valid insert failed')
+    const dupOut = runNode('scripts/add-insight.mjs', [
+      '--project',
+      sampleDir,
+      '--site',
+      join(sampleDir, 'site'),
+      '--title',
+      'Sample Batch Testing Protocol Updated Guide|樣品批次檢測更新指南|样品批次检测更新指南',
+      '--summary',
+      'Updated checklist confirming sample batch inspection before shipment.|更新後的發貨前樣品批次核驗清單。|更新后的发货前样品批次核验清单。',
+      '--allow-example'
+    ])
+    if (!dupOut.includes('"action": "updated_similar"')) {
+      throw new Error(`Expected add-insight.mjs Jaccard dedup ("updated_similar"), got: ${dupOut}`)
+    }
     const casesHtml = readFileSync(join(sampleDir, 'site/cases.html'), 'utf8')
-    if (!casesHtml.includes('Sample Batch Testing Protocol')) throw new Error('cases.html did not render newly added insight')
+    if (!casesHtml.includes('Sample Batch Testing Protocol Updated Guide')) throw new Error('cases.html did not render updated insight')
 
     let insightBlocked = false
     try {
@@ -211,6 +263,30 @@ try {
       insightBlocked = true
     }
     if (!insightBlocked) throw new Error('add-insight.mjs failed to block TODO placeholder')
+
+    // truth-lint negative block on unverified ISO 9001 claim
+    const fakeTaskDir = join(sampleDir, 'tasks/LINT-NEG/content_media')
+    mkdirSync(fakeTaskDir, { recursive: true })
+    writeFileSync(join(fakeTaskDir, 'draft.md'), 'Our factory holds ISO 9001 certificate and quotes USD 18.50.\n', 'utf8')
+    let lintBlocked = false
+    try {
+      runNode('scripts/truth-lint.mjs', ['--project', sampleDir])
+    } catch (err) {
+      if (err.status === 2 && String(err.stdout).includes('UNVERIFIED_CERT_OR_PRICE')) lintBlocked = true
+    }
+    rmSync(join(sampleDir, 'tasks/LINT-NEG'), { recursive: true, force: true })
+    if (!lintBlocked) throw new Error('truth-lint.mjs failed to block unverified ISO 9001 / price claim')
+
+    // Browser concurrency lock conflict test
+    runNode('scripts/browser-init.mjs', ['--project', sampleDir, '--acquire', '--owner', 'web_publish', '--task', 'SELFTEST-LOCK'])
+    let lockBlocked = false
+    try {
+      runNode('scripts/browser-init.mjs', ['--project', sampleDir, '--acquire', '--owner', 'content_media', '--task', 'SELFTEST-LOCK-2'])
+    } catch (err) {
+      if (err.status === 3 && String(err.stdout).includes('locked_by_other')) lockBlocked = true
+    }
+    runNode('scripts/browser-init.mjs', ['--project', sampleDir, '--release', '--owner', 'web_publish'])
+    if (!lockBlocked) throw new Error('browser-init.mjs failed to block concurrent second owner with exit 3')
 
     const repPass = runNode('scripts/repair-runner.mjs', ['--project', sampleDir, '--step', 'selftest-ok', '--', process.execPath, '-e', 'process.exit(0)'])
     if (repPass === null) throw new Error('repair-runner ok failed')
@@ -230,7 +306,7 @@ try {
 
     const photoDry = execFileSync(process.execPath, [join(sampleDir, 'site/tools/optimize-photos.mjs'), '--dry-run'], { encoding: 'utf8' })
     if (!photoDry.includes('"dryRun": true')) throw new Error('optimize-photos --dry-run failed')
-    console.log('[PASS] add-insight + repair-runner + site-live-check(--offline) + optimize-photos(--dry-run)')
+    console.log('[PASS] non-destructive rerun + add-insight(dedup) + truth-lint + browser-lock + repair-runner + live-check + optimize-photos')
   }
 
   // 3) Negative security test: gate-check MUST fail (exit 2) when a plaintext secret is introduced

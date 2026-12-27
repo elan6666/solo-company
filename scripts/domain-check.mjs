@@ -37,6 +37,7 @@ async function checkSingleDomain(domain) {
   // 2) For .hk domains, query official HKIRC whois directly if whois CLI is present
   const tld = domain.split('.').pop()
   if (tld === 'hk') {
+    let hkWhoisUnreachable = false
     try {
       const { stdout } = await execFileAsync('whois', ['-h', 'whois.hkirc.hk', domain], { timeout: 5000 })
       if (/not found|available|not been registered/i.test(stdout)) {
@@ -45,19 +46,40 @@ async function checkSingleDomain(domain) {
       if (/Domain Name:|Registrar Name:/i.test(stdout)) {
         return { domain, status: 'taken', evidence: 'HKIRC whois record exists' }
       }
-    } catch {}
+      if (!stdout.trim()) hkWhoisUnreachable = true
+    } catch {
+      hkWhoisUnreachable = true
+    }
+    return {
+      domain,
+      status: 'unverified',
+      evidence: hkWhoisUnreachable
+        ? 'No DNS NS; HKIRC whois port 43 unreachable on current network — verify at https://www.hkdnr.hk'
+        : 'No DNS NS; check directly at https://www.hkdnr.hk'
+    }
   }
 
-  // 3) RDAP lookup (official registration directory)
+  // 3) RDAP lookup with explicit registry endpoints and standard headers
   const rdapEndpoint =
     tld === 'com' || tld === 'net'
       ? `https://rdap.verisign.com/${tld}/v1/domain/${domain}`
-      : `https://rdap.org/domain/${domain}`
+      : tld === 'io'
+        ? `https://rdap.identitydigital.services/rdap/domain/${domain}`
+        : tld === 'co'
+          ? `https://rdap.registry.co/rdap/domain/${domain}`
+          : `https://rdap.org/domain/${domain}`
 
   try {
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), 5000)
-    const res = await fetch(rdapEndpoint, { signal: ctrl.signal, redirect: 'follow' })
+    const res = await fetch(rdapEndpoint, {
+      signal: ctrl.signal,
+      redirect: 'follow',
+      headers: {
+        Accept: 'application/rdap+json, application/json',
+        'User-Agent': 'solo-company-domain-check/2.0'
+      }
+    })
     clearTimeout(timer)
     if (res.status === 404) return { domain, status: 'likely_available', evidence: 'No DNS NS & RDAP 404 (verify at registrar checkout)' }
     if (res.status === 200) return { domain, status: 'taken', evidence: 'RDAP record exists' }

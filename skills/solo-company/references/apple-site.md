@@ -52,14 +52,14 @@
    - 仅编辑 `<项目目录>/site/site.config.mjs` 与 `<项目目录>/site/assets/photos/`：
      - `brand.shortNameEn` / `brand.shortNameHk` / `brand.shortNameZh`：顶栏与面包屑短品牌名（中文建议 ≤ 6 字，保证 320px 小屏绝不溢出），完整公司全称写在 `nameEn` / `nameZh` / `copyright`。
      - `preset` + 可选 `themeOverrides`（`accentDark` / `accentLight`）：只通过配置调皮肤与主强调色。
-     - 多语言文案（`"EN|繁中|简中"`）：**英文段保持纯英文**（未知事实写 `[Pending Verification]`），中文写 `[待核实]`，严禁英文字段混入中文。
-     - 所有文案与指标必须来自 `<项目目录>/COMPANY_TRUTH.md` 已核实事实，严禁编造认证或虚假客户名称。
+     - 多语言文案（`"EN|繁中|简中"`）：**英文段保持纯英文**，且**严禁把内部 `[待核实]` / `Pending Verification` 占位词写进客户可见官网文案**；未确认指标仅写进 `COMPANY_TRUTH.md`「待核实」，官网对外一律采用中性事实描述（如 `Confirmed per direct email enquiry`）。
+     - 所有文案与指标必须来自 `<项目目录>/COMPANY_TRUTH.md` 已核实事实，严禁编造认证、报价或交期天数；`truth-lint.mjs` 会在门禁阶段自动扫描并拦截。
      - 如老板提供了真实产品图，放入 `site/assets/photos/` 后**先执行 `node tools/optimize-photos.mjs` 自动备份原图并缩放到 ≤1920px / 压缩体积**，再在 `site.config.mjs` 的 `image`（或 `imageDark`/`imageLight` 日夜配图）引用；暂未提供时保留模板自带的抽象矢量工程图并在汇报中标明“待换实拍图”。
-   - 模板已自动产出生产级基建：`_headers` 安全响应头、`_redirects` 规范跳转、`favicon.svg`、`og-card.svg`、`Organization / ItemList / FAQPage` JSON-LD、`privacy.html` 零追踪隐私合规页、可选 `analytics.cloudflareBeaconToken` 统计与可选 `channels`（WhatsApp / 微信 / 预约链接）多渠道直连卡片。
+   - 模板已自动产出生产级基建：`_headers` 安全响应头、`_redirects` 规范跳转、`favicon.svg`、真实 `1200×630` PNG 社媒封面 `og-card.png`（适配 LinkedIn/微信/Facebook）、多语言预渲染路由（`/zh-cn/`、`/zh-hk/`）与 `hreflang` 全语种 `sitemap.xml`、`Organization / ItemList / FAQPage` JSON-LD、`privacy.html` 零追踪隐私合规页、零 Cookie UTM 来源自动透传、可选 `analytics.cloudflareBeaconToken` 统计与可选 `channels`（WhatsApp / 微信 / 预约链接 / `formEndpoint` 在线提交）。
 3. **日常文章/博客安全上站（禁止手改 JS 配置）**：
-   - 把客户问答或案例整理成文章后，**必须调用确定性脚本**自动写入 `site.config.mjs` 并触发构建与静态检查（报错自动回滚）：
+   - 把客户问答或案例整理成文章后，**必须调用确定性脚本**自动写入 `site.config.mjs`、执行去重校验、触发构建 + `truth-lint.mjs` 并自动登记 `ledgers/content-ledger.md`（报错自动回滚）：
      ```bash
-     node "$SOLO_ROOT/scripts/add-insight.mjs" --site "<项目目录>/site" --json "<文章JSON>"
+     node "$SOLO_ROOT/scripts/add-insight.mjs" --project "<项目目录>" --site "<项目目录>/site" --json "<文章JSON>"
      ```
 4. **构建 + 静态检查 + 浏览器视觉验收（强制经由自愈执行器）**：
    ```bash
@@ -67,6 +67,7 @@
    node "$SOLO_ROOT/scripts/repair-runner.mjs" --project "<项目目录>" --step site-build -- node src/build.mjs
    node "$SOLO_ROOT/scripts/repair-runner.mjs" --project "<项目目录>" --step site-check -- node tools/check-build.mjs
    node "$SOLO_ROOT/scripts/repair-runner.mjs" --project "<项目目录>" --step site-qa -- node tools/qa-playwright.mjs
+   node "$SOLO_ROOT/scripts/truth-lint.mjs" --project "<项目目录>"
    ```
    - 任意一步返回非 `0` 退出码，`repair-runner.mjs` 会写入 `.opc/repair-log.json` 并要求执行 [L1 自愈循环](repair-loop.md)（看报错行或截图 → 修 `site.config.mjs` 或对应资源 → 重跑直到全部 `exit 0`）。
 5. **本地预览交付给老板审阅**：
