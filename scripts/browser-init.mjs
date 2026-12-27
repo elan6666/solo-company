@@ -3,6 +3,7 @@
 // Usage: node scripts/browser-init.mjs --project <dir> [--port 9222] [--check-only] [--acquire --owner <role> [--task <id>]] [--release --owner <role>] [--lock-status]
 import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
+import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 function parseArgs(argv) {
@@ -41,14 +42,32 @@ function readLock(lockPath) {
 }
 
 function findChrome() {
-  const candidates = [
-    process.env.CHROME_PATH,
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/Applications/Chromium.app/Contents/MacOS/Chromium',
-    '/usr/bin/google-chrome',
-    '/usr/bin/chromium-browser'
-  ].filter(Boolean)
-  return candidates.find(p => existsSync(p)) || null
+  const candidates = [process.env.CHROME_PATH]
+  if (process.platform === 'win32') {
+    const pf = process.env.PROGRAMFILES || 'C:\\Program Files'
+    const pf86 = process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)'
+    const localApp = process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local')
+    candidates.push(
+      join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      join(pf86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      join(localApp, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      join(pf, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      join(pf86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      join(localApp, 'Microsoft', 'Edge', 'Application', 'msedge.exe')
+    )
+  } else {
+    candidates.push(
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+      '/Applications/Chromium.app/Contents/MacOS/Chromium',
+      '/usr/bin/google-chrome',
+      '/usr/bin/google-chrome-stable',
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser',
+      '/usr/bin/microsoft-edge'
+    )
+  }
+  return candidates.filter(Boolean).find(p => existsSync(p)) || null
 }
 
 async function probeCdp(port) {

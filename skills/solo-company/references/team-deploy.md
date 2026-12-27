@@ -7,7 +7,8 @@
 1. 检查 `~/.workbuddy/skills/byte-bridge` 或 `~/.agents/skills/byte-bridge` 是否已存在。
 2. 如希望启用原生跨会话工作流派单，可安装外部依赖 `byte-skills`：
    ```bash
-   # 如果使用 solo-company 的 install.sh，带上 --with-byte 会一并装好外部 byte-skills
+   # 如果使用 solo-company 的跨平台安装器，带上 --with-byte 会一并装好外部 byte-skills
+   node install.mjs --with-byte   # 或 macOS/Linux 下: ./install.sh --with-byte
    # 单独补充安装：
    git clone https://github.com/elan6666/byte-skills.git ~/.byte-skills-src
    cd ~/.byte-skills-src && ./install.sh --target ~/.workbuddy/skills --target ~/.agents/skills --bridge

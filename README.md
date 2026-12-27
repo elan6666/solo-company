@@ -20,17 +20,19 @@
 
 ## 一分钟快速上手（WorkBuddy 首选）
 
-### 1. 一键安装技能包
+### 1. 一键安装技能包（Windows / macOS / Linux 通用）
 
-需要 Git、Python 3 和 Node.js 22+：
+只需 **Git** 和 **Node.js 22+**（无需 Python）：
 
 ```bash
 git clone https://github.com/elan6666/solo-company.git
 cd solo-company
-./install.sh --with-byte
+node install.mjs --with-byte --with-qa
 ```
 
-> 默认自动安装到 **WorkBuddy (`~/.workbuddy/skills/solo-company`)** 和通用 **`~/.agents/skills/solo-company`**；带上 `--with-byte` 可一并安装外部跨对话工作流依赖 `byte-skills`（不带也可用 WorkBuddy 共享目录双模独立运行）。
+> - 默认自动安装到 **WorkBuddy (`~/.workbuddy/skills/solo-company`)** 和通用 **`~/.agents/skills/solo-company`**；
+> - `--with-qa` 会自动安装 `playwright-core`，让全新电脑可直接跑多视口浏览器视觉 QA；
+> - `--with-byte` 可选同时安装外部跨对话工作流依赖 `byte-skills`（不带也可用 WorkBuddy 引导开窗双模独立运行）；macOS/Linux 也可继续使用 `./install.sh`。
 
 ### 2. 用一句自然语言直接召唤 `/solo-company`
 
@@ -95,7 +97,8 @@ flowchart LR
 
 ```text
 solo-company/
-├── install.sh                       # WorkBuddy 优先的一键安装器（可选 --with-byte 拉取外部工作流）
+├── install.mjs                      # 跨平台一键安装器（Windows/macOS/Linux 通用，支持 --with-qa / --with-byte / --check）
+├── install.sh                       # macOS/Linux 安装器包装脚本（调用 install.mjs）
 ├── skills/
 │   └── solo-company/                # 唯一自然语言入口 SKILL.md + references/ (7份按需手册)
 ├── templates/
@@ -135,7 +138,7 @@ node scripts/gate-check.mjs --project /tmp/demo-opc --stage stage5
 已使用纯轻量级非思考模型 `deepseek-flash` 扮演 3 类典型新手（外贸 B2B 港企工厂 / 跨境 B2C 宠物用品 / 国内 B2B 工程批发）跑完 [`evals/run-weak-model-eval.py`](evals/run-weak-model-eval.py)：
 - 商业模式路由、行业皮肤匹配、未核实事实防幻觉保留、工作区脚手架生成、苹果风静态官网构建及全量 `gate-check.mjs`：**3/3 案例全绿通过**；
 - 故障自愈测试（注入违禁个人邮箱与 `TODO` 构建报错）：精准定级 L1、定位源配置 `site.config.mjs` 并重跑构建验证，**零甩锅**；
-- 苹果级官网脚手架经 Playwright 12 组视口/昼夜主题/中英繁语言矩阵 + 6 项实时交互核验：**0 溢出、0 裂图、0 告警**。
+- 苹果级官网脚手架经 Playwright 13 组视口/昼夜主题/中英繁（含预渲染中文子目录）矩阵 + 7 项实时交互核验：**0 溢出、0 裂图、0 告警**。
 
 ---
 

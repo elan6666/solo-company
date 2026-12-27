@@ -1,8 +1,9 @@
 // Multi-viewport Playwright Visual & Interaction QA Gate.
 // Verifies desktop, tablet, and phone viewports across light/dark themes and languages.
 // Usage: node tools/qa-playwright.mjs [--screenshots]
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startPreviewServer } from './preview.mjs'
@@ -10,14 +11,37 @@ import { startPreviewServer } from './preview.mjs'
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const require = createRequire(import.meta.url)
 
+function resolveSoloRepoFromInstall() {
+  const home = homedir()
+  const manifests = [
+    join(home, '.workbuddy', 'skills', '.solo-company-install.json'),
+    join(home, '.agents', 'skills', '.solo-company-install.json')
+  ]
+  for (const manifest of manifests) {
+    if (!existsSync(manifest)) continue
+    try {
+      const data = JSON.parse(readFileSync(manifest, 'utf8'))
+      if (data?.sourceRepo && existsSync(data.sourceRepo)) return data.sourceRepo
+    } catch {}
+  }
+  return null
+}
+
 function loadPlaywright() {
   const candidates = [
     'playwright',
     'playwright-core',
     resolve(root, 'node_modules/playwright'),
     resolve(root, 'node_modules/playwright-core'),
-    '/Users/elan/code/跨境电商/node_modules/playwright-core'
+    resolve(root, '../node_modules/playwright'),
+    resolve(root, '../node_modules/playwright-core'),
+    resolve(root, '../../node_modules/playwright'),
+    resolve(root, '../../node_modules/playwright-core')
   ]
+  const soloRepo = resolveSoloRepoFromInstall()
+  if (soloRepo) {
+    candidates.push(join(soloRepo, 'node_modules/playwright'), join(soloRepo, 'node_modules/playwright-core'))
+  }
   for (const mod of candidates) {
     try {
       return require(mod)
@@ -27,14 +51,32 @@ function loadPlaywright() {
 }
 
 function findChromeExecutable() {
-  const paths = [
-    process.env.CHROME_PATH,
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/Applications/Chromium.app/Contents/MacOS/Chromium',
-    '/usr/bin/google-chrome',
-    '/usr/bin/chromium-browser'
-  ].filter(Boolean)
-  return paths.find(p => existsSync(p))
+  const paths = [process.env.CHROME_PATH]
+  if (process.platform === 'win32') {
+    const pf = process.env.PROGRAMFILES || 'C:\\Program Files'
+    const pf86 = process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)'
+    const localApp = process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local')
+    paths.push(
+      join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      join(pf86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      join(localApp, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      join(pf, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      join(pf86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      join(localApp, 'Microsoft', 'Edge', 'Application', 'msedge.exe')
+    )
+  } else {
+    paths.push(
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+      '/Applications/Chromium.app/Contents/MacOS/Chromium',
+      '/usr/bin/google-chrome',
+      '/usr/bin/google-chrome-stable',
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser',
+      '/usr/bin/microsoft-edge'
+    )
+  }
+  return paths.filter(Boolean).find(p => existsSync(p))
 }
 
 const CASES = [
@@ -60,7 +102,11 @@ const saveScreens = process.argv.includes('--screenshots')
 async function main() {
   const pw = loadPlaywright()
   if (!pw) {
-    console.error('Playwright not installed. Install with: npm i -D playwright-core (or playwright) and ensure Chrome/Chromium is available.')
+    const soloRepo = resolveSoloRepoFromInstall()
+    const fixHint = soloRepo
+      ? `node "${join(soloRepo, 'install.mjs')}" --with-qa`
+      : 'npm install --no-save --no-package-lock playwright-core'
+    console.error(`Playwright not installed. Run once: ${fixHint} (and ensure Chrome or Edge is installed).`)
     process.exit(2)
   }
 
@@ -195,7 +241,7 @@ async function main() {
       writeFileSync(join(reportDir, 'qa-report.json'), JSON.stringify({ results, issues }, null, 2))
     }
 
-    console.log(`Playwright QA verified ${CASES.length} viewport/theme/lang matrix cases + 6 live interactions.`)
+    console.log(`Playwright QA verified ${CASES.length} viewport/theme/lang matrix cases + 7 live interactions.`)
     if (issues.length) {
       console.error('PLAYWRIGHT QA FAILED:\n' + JSON.stringify(issues, null, 2))
       process.exitCode = 1

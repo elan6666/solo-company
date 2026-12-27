@@ -62,6 +62,7 @@
      node "$SOLO_ROOT/scripts/add-insight.mjs" --project "<项目目录>" --site "<项目目录>/site" --json "<文章JSON>"
      ```
 4. **构建 + 静态检查 + 浏览器视觉验收（强制经由自愈执行器）**：
+   > 若全新电脑提示缺少 `playwright-core`，先执行一次 `node "$SOLO_ROOT/install.mjs" --with-qa` 即可自动装好依赖。
    ```bash
    cd "<项目目录>/site"
    node "$SOLO_ROOT/scripts/repair-runner.mjs" --project "<项目目录>" --step site-build -- node src/build.mjs

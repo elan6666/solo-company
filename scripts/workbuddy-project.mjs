@@ -29,39 +29,67 @@ export function sanitizeSlug(raw) {
 export function resolveDefaultProjectDir(slug, homeDir = homedir()) {
   const cleanSlug = sanitizeSlug(slug) || 'my-company'
   const wbRoot = join(homeDir, 'WorkBuddy')
-  const hasWorkBuddy = existsSync(wbRoot) || existsSync('/Applications/WorkBuddy.app') || existsSync(join(homeDir, '.workbuddy'))
+  const winWbExe = process.env.LOCALAPPDATA
+    ? join(process.env.LOCALAPPDATA, 'Programs', 'WorkBuddy', 'WorkBuddy.exe')
+    : join(homeDir, 'AppData', 'Local', 'Programs', 'WorkBuddy', 'WorkBuddy.exe')
+  const hasWorkBuddy =
+    existsSync(wbRoot) ||
+    existsSync('/Applications/WorkBuddy.app') ||
+    existsSync(winWbExe) ||
+    existsSync(join(homeDir, '.workbuddy'))
   return hasWorkBuddy ? join(wbRoot, `opc-${cleanSlug}`) : join(homeDir, `opc-${cleanSlug}`)
 }
 
-function inspectWorkBuddyBinding(projectDir, homeDir = homedir()) {
+async function inspectWorkBuddyBinding(projectDir, homeDir = homedir()) {
   const dbPath = join(homeDir, '.workbuddy', 'workbuddy.db')
   if (!existsSync(dbPath)) {
     return { installed: false, registered: false, spaces: [] }
   }
+  const pathVariants = [...new Set([projectDir, projectDir.replaceAll('\\', '/'), projectDir.replaceAll('/', '\\')])]
   try {
-    const escaped = projectDir.replaceAll("'", "''")
-    const wsOut = execFileSync(
-      'sqlite3',
-      ['-readonly', dbPath, `SELECT path FROM workspaces WHERE path = '${escaped}' LIMIT 1;`],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
-    ).trim()
-    const spaceOut = execFileSync(
-      'sqlite3',
-      ['-readonly', dbPath, `SELECT space_id, path, COALESCE(display_name, '') FROM space_folders WHERE path = '${escaped}' LIMIT 5;`],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
-    ).trim()
-    return {
-      installed: true,
-      registered: Boolean(wsOut || spaceOut),
-      workspacesHit: Boolean(wsOut),
-      spaces: spaceOut ? spaceOut.split('\n').filter(Boolean) : []
+    const { DatabaseSync } = await import('node:sqlite')
+    const db = new DatabaseSync(dbPath, { readOnly: true })
+    try {
+      const placeholders = pathVariants.map(() => '?').join(', ')
+      const wsRow = db.prepare(`SELECT path FROM workspaces WHERE path IN (${placeholders}) LIMIT 1`).get(...pathVariants)
+      const spaceRows = db
+        .prepare(`SELECT space_id, path, COALESCE(display_name, '') AS display_name FROM space_folders WHERE path IN (${placeholders}) LIMIT 5`)
+        .all(...pathVariants)
+      return {
+        installed: true,
+        registered: Boolean(wsRow || spaceRows.length),
+        workspacesHit: Boolean(wsRow),
+        spaces: spaceRows.map(r => `${r.space_id}|${r.path}|${r.display_name}`)
+      }
+    } finally {
+      db.close()
     }
   } catch {
-    return { installed: true, registered: false, spaces: [], readNote: 'sqlite3 readonly query unavailable' }
+    try {
+      const escaped = projectDir.replaceAll("'", "''")
+      const wsOut = execFileSync(
+        'sqlite3',
+        ['-readonly', dbPath, `SELECT path FROM workspaces WHERE path = '${escaped}' LIMIT 1;`],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+      ).trim()
+      const spaceOut = execFileSync(
+        'sqlite3',
+        ['-readonly', dbPath, `SELECT space_id, path, COALESCE(display_name, '') FROM space_folders WHERE path = '${escaped}' LIMIT 5;`],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+      ).trim()
+      return {
+        installed: true,
+        registered: Boolean(wsOut || spaceOut),
+        workspacesHit: Boolean(wsOut),
+        spaces: spaceOut ? spaceOut.split('\n').filter(Boolean) : []
+      }
+    } catch {
+      return { installed: true, registered: false, spaces: [], readNote: 'WorkBuddy SQLite readonly query unavailable' }
+    }
   }
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2))
   if (!args.slug && !args.target) {
     console.error('Usage: node scripts/workbuddy-project.mjs --slug <brand-slug> [--name <display-name>] [--target <dir>] [--open]')
@@ -95,7 +123,7 @@ function main() {
   }
   writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n', 'utf8')
 
-  const binding = inspectWorkBuddyBinding(projectDir)
+  const binding = await inspectWorkBuddyBinding(projectDir)
   let opened = false
   if (args.open && process.platform === 'darwin' && existsSync('/Applications/WorkBuddy.app')) {
     try {
@@ -123,5 +151,8 @@ function main() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main()
+  main().catch(err => {
+    console.error(err)
+    process.exit(1)
+  })
 }

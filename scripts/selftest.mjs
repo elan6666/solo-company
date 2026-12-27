@@ -112,6 +112,38 @@ try {
   }
   console.log('[PASS] single-entry /solo-company skill + 7 references structure')
 
+  // 0b) Verify cross-platform install.mjs (--target & --check) + personal path leak guard
+  const installTarget = join(tmpBase, 'installed-skills')
+  execFileSync(process.execPath, [join(REPO_ROOT, 'install.mjs'), '--target', installTarget], { encoding: 'utf8', stdio: 'pipe' })
+  execFileSync(process.execPath, [join(REPO_ROOT, 'install.mjs'), '--target', installTarget, '--check'], { encoding: 'utf8', stdio: 'pipe' })
+  const manifestFile = join(installTarget, '.solo-company-install.json')
+  if (!existsSync(manifestFile) || !readFileSync(manifestFile, 'utf8').includes(REPO_ROOT)) {
+    throw new Error('install.mjs failed to write valid .solo-company-install.json manifest')
+  }
+  const forbiddenSourceTerms = ['/Users/' + 'elan', '跨境' + '电商', 'bai' + 'jian', '佰' + '建']
+  const scanRoots = ['install.mjs', 'install.sh', 'README.md', 'skills', 'scripts', 'templates']
+  function scanNoPersonalLeaks(absPath) {
+    const st = statSync(absPath)
+    if (st.isDirectory()) {
+      for (const name of readdirSync(absPath)) {
+        if (name === 'node_modules' || name === '.qa-report' || name === '.git') continue
+        scanNoPersonalLeaks(join(absPath, name))
+      }
+      return
+    }
+    if (!/\.(mjs|js|sh|md|json|html|css|svg|py)$/i.test(absPath)) return
+    const text = readFileSync(absPath, 'utf8')
+    for (const term of forbiddenSourceTerms) {
+      if (text.toLowerCase().includes(term.toLowerCase())) {
+        throw new Error(`Personal or restricted source term "${term}" leaked in ${absPath}`)
+      }
+    }
+  }
+  for (const rel of scanRoots) {
+    scanNoPersonalLeaks(join(REPO_ROOT, rel))
+  }
+  console.log('[PASS] cross-platform install.mjs + zero personal/source leak guard')
+
   // 1) Test domain checker in offline deterministic mode
   const domOut = runNode('scripts/domain-check.mjs', ['apexshield', '--hk', 'true', '--offline'])
   if (!domOut.includes('apexshield.hk') || !domOut.includes('HKDNR')) {

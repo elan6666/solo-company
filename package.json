@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "test": "node scripts/selftest.mjs",
+    "install:skill": "node install.mjs",
+    "install:check": "node install.mjs --check",
     "wb:project": "node scripts/workbuddy-project.mjs",
     "domain:check": "node scripts/domain-check.mjs",
     "scaffold": "node scripts/scaffold-company.mjs",

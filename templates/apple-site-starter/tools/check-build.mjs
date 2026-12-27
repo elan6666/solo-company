@@ -15,7 +15,7 @@ const FORBIDDEN_PATTERNS = [
   { re: /@(?:qq\.com|163\.com|126\.com)\b/i, msg: 'Uses personal QQ/163 email on official site' },
   { re: /Pending\s+Verification|\[待核实\]|\[待核實\]/i, msg: 'Exposes internal [Pending Verification]/[待核实] marker on public page' },
   { re: /\(\[Pending\s+Veri/i, msg: 'Contains truncated field artifact' },
-  { re: /baijian|佰建/i, msg: 'Contains sanitized reference brand string' }
+  { re: /\[公司名\]|\[Brand Name\]/i, msg: 'Contains unreplaced placeholder brand string' }
 ]
 
 const allowExample = process.argv.includes('--allow-example')

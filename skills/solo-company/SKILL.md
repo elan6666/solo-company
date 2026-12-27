@@ -13,11 +13,18 @@ metadata:
 
 > **弱模型/新手防崩第一铁律**：不靠拍脑袋硬写。路由查矩阵、工作区用脚手架生成、建站只改配置文件、完成靠脚本退出码 `0` 与视觉截图证明。
 
-## 定位 `$SOLO_ROOT`（首次执行先跑这行）
+## 定位 `$SOLO_ROOT`（首次执行先跑对应系统这一行，纯 Node 零 Python 依赖）
 
+- macOS / Linux (`bash` / `zsh`):
 ```bash
-SOLO_ROOT=$(python3 -c "import json,pathlib; p=[pathlib.Path.home()/'.workbuddy/skills/.solo-company-install.json', pathlib.Path.home()/'.agents/skills/.solo-company-install.json']; f=next((x for x in p if x.exists()), None); print(json.loads(f.read_text())['sourceRepo'] if f else '.')")
+SOLO_ROOT=$(node -e "const fs=require('fs'),os=require('os'),p=require('path');const f=['.workbuddy/skills/.solo-company-install.json','.agents/skills/.solo-company-install.json'].map(x=>p.join(os.homedir(),x)).find(fs.existsSync);console.log(f?JSON.parse(fs.readFileSync(f,'utf8')).sourceRepo:'.')")
 echo "SOLO_ROOT=$SOLO_ROOT"
+```
+
+- Windows (`PowerShell`):
+```powershell
+$SOLO_ROOT = node -e "const fs=require('fs'),os=require('os'),p=require('path');const f=['.workbuddy/skills/.solo-company-install.json','.agents/skills/.solo-company-install.json'].map(x=>p.join(os.homedir(),x)).find(fs.existsSync);console.log(f?JSON.parse(fs.readFileSync(f,'utf8')).sourceRepo:'.')"
+Write-Host "SOLO_ROOT=$SOLO_ROOT"
 ```
 
 ## 自然语言意图路由表（按需加载，不要一次全读）
