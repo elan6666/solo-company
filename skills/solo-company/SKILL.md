@@ -1,6 +1,6 @@
 ---
 name: solo-company
-description: Use when the user wants to bootstrap, customize, or operate an AI one-person company in natural language (especially in WorkBuddy, or compatible harnesses). Handles business intake & routing, multi-session team setup (optionally calling Byte Skills as workflow engine), isolated browser login checklists, Apple-grade static site generation, domain & Cloudflare Pages launch, dynamic daily task decomposition, and autonomous L1 repair loops.
+description: Use when the user wants to bootstrap, customize, or operate an AI one-person company in natural language (especially in WorkBuddy, or compatible harnesses). Handles business intake & routing, multi-session team setup (optionally calling Byte Skills as workflow engine), isolated browser login checklists, Apple-grade static site generation, domain & Cloudflare Pages launch, dynamic daily task decomposition, autonomous L1 repair loops, automatic GitHub update checks, and sanitized GitHub Issue feedback submission.
 metadata:
   origin: solo-company
   version: "2.0.0"
@@ -27,6 +27,15 @@ $SOLO_ROOT = node -e "const fs=require('fs'),os=require('os'),p=require('path');
 Write-Host "SOLO_ROOT=$SOLO_ROOT"
 ```
 
+## 自动检查更新（每次调用 `/solo-company` 先跑一次，6 小时缓存、离线不阻塞）
+
+```bash
+node "$SOLO_ROOT/scripts/self-update.mjs" --check
+```
+
+- 若返回 `status: "update_available"`：先用 **1 句话**提示用户“检测到 `solo-company` 在 GitHub 有新版本（`currentCommit -> latestCommit`），回复‘更新’即可同步”，然后**立即继续处理当前用户的原本请求**。
+- 若返回 `up_to_date` 或 `offline_skipped`：静默忽略，绝不打断或阻塞当前任务。
+
 ## 自然语言意图路由表（按需加载，不要一次全读）
 
 | 用户大概说什么（自然语言） | 加载哪份参考 | 立即执行什么 |
@@ -41,6 +50,8 @@ Write-Host "SOLO_ROOT=$SOLO_ROOT"
 | “跑个真实样例测试 / 刚才报错了怎么办” | [防甩锅自愈循环](references/repair-loop.md) | 用 `repair-runner.mjs` 强制留痕 `.opc/repair-log.json`，L1 内部修 3–4 轮重跑，最后用 `gate-check.mjs --stage all` 验收 |
 | “体检一下” | — | 跑 `gate-check.mjs --project <dir> --stage all` + 检查浏览器与协作状态，5 行汇报 |
 | “今天干什么” | — | 读 `STATE.md`、`ledgers/*.md` 与 `tasks/`，推荐今日最高优先级 3 件事等拍板 |
+| “更新 solo-company / 检查更新 / 拉取最新版” | [更新与问题反馈](references/update-and-feedback.md) | 跑 `self-update.mjs --apply` 拉取 GitHub 最新版并同步技能目录，汇报新增提交 |
+| “反馈问题 / 提 Issue / 更新并反馈 / 报错提交给作者” | [更新与问题反馈](references/update-and-feedback.md) | 先 `self-update.mjs --apply` → 引导注册 GitHub & 点 Star → 总结脱敏问题跑 `collect-feedback.mjs` → 用户确认后提交 GitHub Issue |
 
 ---
 

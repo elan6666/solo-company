@@ -48,6 +48,17 @@ node install.mjs --with-byte --with-qa
   - `/solo-company 帮我用苹果风脚手架做一个三语外贸官网并跑完视觉检查`
   - `/solo-company 把我每天“客户微信提问 → 脱敏写英文博客 → 发 LinkedIn 草稿”做成可复用 SOP`
   - `/solo-company 体检一下` / `/solo-company 今天干什么`
+  - `/solo-company 更新`（拉取 GitHub 最新版并同步技能；平时每次调用 `/solo-company` 也会自动静默检查更新，6 小时本地缓存、离线不阻塞）
+
+### 3. 遇到使用问题？一键更新并提交反馈（GitHub Issue）
+
+在 GitHub 上给作者报错或提建议统一叫 **Issue**（不需要会写代码或提 PR）。如果跑流程卡住了，直接把下面整段复制发给当前对话，AI 会先自动更新到 GitHub 最新版，再引导你注册/登录 GitHub 并给本项目点个 **Star**，最后自动汇总脱敏报错并提交 Issue：
+
+```text
+更新 https://github.com/elan6666/solo-company.git ，/solo-company 反馈问题：请先拉取最新版本并同步技能；如果问题还存在，请总结我刚才遇到的报错、复现步骤和排查记录（自动脱敏隐藏隐私），引导我注册 GitHub 并给仓库点个 Star，再整理生成 GitHub Issue 让我确认后提交。
+```
+
+> 说明：提交过程会自动隐藏本地路径、邮箱、手机号与密钥；本机已登录 `gh` 时确认后直发，未登录时自动生成一键预填的浏览器 Issue 链接。
 
 ---
 
@@ -63,9 +74,9 @@ flowchart LR
     S6 --> S7["7. 真实样例压测<br/>防甩锅循环+硬门禁"]
 ```
 
-### 单一入口 + 7 份按需参考手册 (`skills/solo-company/`)
+### 单一入口 + 8 份按需参考手册 (`skills/solo-company/`)
 
-只有一个暴露给用户的入口 [`solo-company`](skills/solo-company/SKILL.md)，底层 7 份手册由 Agent 按自然语言意图按需加载（不爆上下文）：
+只有一个暴露给用户的入口 [`solo-company`](skills/solo-company/SKILL.md)，底层 8 份手册由 Agent 按自然语言意图按需加载（不爆上下文）：
 
 | 模块 / 参考手册 | 职责 | 解决什么痛点 |
 | --- | --- | --- |
@@ -76,6 +87,7 @@ flowchart LR
 | [`domain-cloudflare.md`](skills/solo-company/references/domain-cloudflare.md) | 域名查重、CF 部署与企业邮箱 | DNS + HKIRC `.hk` whois + RDAP 查域名、HKDNR/CF/GoDaddy 选型、CF Pages CI 与 SPF/DKIM/DMARC |
 | [`taskflow-decomposer.md`](skills/solo-company/references/taskflow-decomposer.md) | 通用任务拆解器（Meta-Skill） | 不写死业务，把“客户对话→博客→社媒”“实拍图→改图→上架”等任意日常活拆成带闸门的可复用 SOP |
 | [`repair-loop.md`](skills/solo-company/references/repair-loop.md) | 防甩锅自愈循环与端到端压测 | L1 常规报错内部自愈（3–5 轮预算）、L2 优雅降级、仅 L3 硬人类边界暂停 + `gate-check.mjs` 退出码卡关 |
+| [`update-and-feedback.md`](skills/solo-company/references/update-and-feedback.md) | 自动更新与 GitHub Issue 反馈 | 每次调用自动检更（缓存+离线安全）、一键 `git pull` 同步、引导注册/点 Star、自动脱敏汇总并提交 GitHub Issue |
 
 ---
 
@@ -97,10 +109,11 @@ flowchart LR
 
 ```text
 solo-company/
+├── .github/ISSUE_TEMPLATE/          # GitHub Bug 反馈与功能建议 Issue 模板
 ├── install.mjs                      # 跨平台一键安装器（Windows/macOS/Linux 通用，支持 --with-qa / --with-byte / --check）
 ├── install.sh                       # macOS/Linux 安装器包装脚本（调用 install.mjs）
 ├── skills/
-│   └── solo-company/                # 唯一自然语言入口 SKILL.md + references/ (7份按需手册)
+│   └── solo-company/                # 唯一自然语言入口 SKILL.md + references/ (8份按需手册)
 ├── templates/
 │   ├── business-matrices/           # 四象限渠道/岗位路由矩阵 + company-profile Schema
 │   ├── company-workspace/           # 防甩锅协议、交接卡模板与示例画像
@@ -116,6 +129,8 @@ solo-company/
 │   ├── domain-check.mjs             # RDAP + DNS + HKIRC whois 在线查域名可用性与注册商建议
 │   ├── site-live-check.mjs          # 已上线域名 HTTPS、安全头、SEO 文件与企业邮箱 MX/SPF/DKIM/DMARC 体检
 │   ├── browser-init.mjs             # 独立 Profile 固定公司浏览器拉起/检查 + 单浏览器并发锁
+│   ├── self-update.mjs              # 自动检查 GitHub 更新（6 小时缓存/离线安全）与一键拉取同步技能
+│   ├── collect-feedback.mjs         # GitHub/Star 引导、隐私自动脱敏诊断采集与双通道 Issue 提交
 │   ├── gate-check.mjs               # 全阶段机械硬门禁（exit 0 才算过关，含台账/事实/凭据防泄露扫描）
 │   └── selftest.mjs                 # 自动化端到端回归测试
 └── evals/

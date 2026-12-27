@@ -11,7 +11,10 @@
     "wb:project": "node scripts/workbuddy-project.mjs",
     "domain:check": "node scripts/domain-check.mjs",
     "scaffold": "node scripts/scaffold-company.mjs",
-    "gate": "node scripts/gate-check.mjs"
+    "gate": "node scripts/gate-check.mjs",
+    "update:check": "node scripts/self-update.mjs --check",
+    "update:apply": "node scripts/self-update.mjs --apply",
+    "feedback": "node scripts/collect-feedback.mjs"
   },
   "engines": {
     "node": ">=22.0.0"

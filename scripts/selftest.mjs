@@ -102,7 +102,8 @@ try {
     'apple-site.md',
     'domain-cloudflare.md',
     'taskflow-decomposer.md',
-    'repair-loop.md'
+    'repair-loop.md',
+    'update-and-feedback.md'
   ]
   for (const ref of expectedRefs) {
     const refPath = join(REPO_ROOT, 'skills/solo-company/references', ref)
@@ -110,7 +111,7 @@ try {
       throw new Error(`Missing or empty single-entry reference: ${ref}`)
     }
   }
-  console.log('[PASS] single-entry /solo-company skill + 7 references structure')
+  console.log('[PASS] single-entry /solo-company skill + 8 references structure')
 
   // 0b) Verify cross-platform install.mjs (--target & --check) + personal path leak guard
   const installTarget = join(tmpBase, 'installed-skills')
@@ -339,6 +340,86 @@ try {
     const photoDry = execFileSync(process.execPath, [join(sampleDir, 'site/tools/optimize-photos.mjs'), '--dry-run'], { encoding: 'utf8' })
     if (!photoDry.includes('"dryRun": true')) throw new Error('optimize-photos --dry-run failed')
     console.log('[PASS] non-destructive rerun + add-insight(dedup) + truth-lint + browser-lock + repair-runner + live-check + optimize-photos')
+
+    // 2c) Isolated self-update.mjs end-to-end test using temporary bare remote + two clones
+    const updRoot = join(tmpBase, 'update-e2e')
+    const bareRemote = join(updRoot, 'remote.git')
+    const upstreamDev = join(updRoot, 'upstream')
+    const userLocal = join(updRoot, 'user-local')
+    const tmpCache = join(updRoot, 'update-cache.json')
+    mkdirSync(updRoot, { recursive: true })
+    execFileSync('git', ['init', '--bare', '--initial-branch=main', bareRemote], { stdio: 'pipe' })
+    execFileSync('git', ['clone', bareRemote, upstreamDev], { stdio: 'pipe' })
+    execFileSync('git', ['-C', upstreamDev, 'config', 'user.name', 'Test User'], { stdio: 'pipe' })
+    execFileSync('git', ['-C', upstreamDev, 'config', 'user.email', 'test@example.com'], { stdio: 'pipe' })
+    execFileSync('git', ['-C', upstreamDev, 'checkout', '-B', 'main'], { stdio: 'pipe' })
+    writeFileSync(join(upstreamDev, 'package.json'), JSON.stringify({ name: 'solo-company', version: '2.0.0' }) + '\n', 'utf8')
+    execFileSync('git', ['-C', upstreamDev, 'add', 'package.json'], { stdio: 'pipe' })
+    execFileSync('git', ['-C', upstreamDev, 'commit', '-m', 'init commit'], { stdio: 'pipe' })
+    execFileSync('git', ['-C', upstreamDev, 'push', '-u', 'origin', 'main'], { stdio: 'pipe' })
+    execFileSync('git', ['clone', '--branch', 'main', bareRemote, userLocal], { stdio: 'pipe' })
+
+    // Push a new commit upstream
+    writeFileSync(join(upstreamDev, 'package.json'), JSON.stringify({ name: 'solo-company', version: '2.0.1' }) + '\n', 'utf8')
+    execFileSync('git', ['-C', upstreamDev, 'add', 'package.json'], { stdio: 'pipe' })
+    execFileSync('git', ['-C', upstreamDev, 'commit', '-m', 'fix issue from community'], { stdio: 'pipe' })
+    execFileSync('git', ['-C', upstreamDev, 'push', 'origin', 'main'], { stdio: 'pipe' })
+
+    const checkAvail = JSON.parse(
+      runNode('scripts/self-update.mjs', ['--check', '--force', '--repo-dir', userLocal, '--cache-file', tmpCache])
+    )
+    if (checkAvail.status !== 'update_available') {
+      throw new Error(`Expected update_available, got: ${JSON.stringify(checkAvail)}`)
+    }
+    const applied = JSON.parse(
+      runNode('scripts/self-update.mjs', ['--apply', '--no-sync', '--repo-dir', userLocal, '--cache-file', tmpCache])
+    )
+    if (applied.status !== 'updated' || !Array.isArray(applied.newCommits) || applied.newCommits.length !== 1) {
+      throw new Error(`Expected updated with 1 newCommit, got: ${JSON.stringify(applied)}`)
+    }
+    const checkNow = JSON.parse(
+      runNode('scripts/self-update.mjs', ['--check', '--force', '--repo-dir', userLocal, '--cache-file', tmpCache])
+    )
+    if (checkNow.status !== 'up_to_date') {
+      throw new Error(`Expected up_to_date after apply, got: ${JSON.stringify(checkNow)}`)
+    }
+    writeFileSync(join(userLocal, 'dirty.txt'), 'local edit\n', 'utf8')
+    let dirtyBlocked = false
+    try {
+      runNode('scripts/self-update.mjs', ['--apply', '--no-sync', '--repo-dir', userLocal, '--cache-file', tmpCache])
+    } catch (err) {
+      if (err.status === 3 && String(err.stdout).includes('dirty_working_tree')) dirtyBlocked = true
+    }
+    if (!dirtyBlocked) throw new Error('self-update.mjs failed to protect dirty working tree with exit 3')
+
+    // 2d) Sanitized collect-feedback.mjs test (--dry-run, zero secret/PII leakage)
+    const fbDraft = join(tmpBase, 'feedback-draft.md')
+    const fbOut = JSON.parse(
+      runNode('scripts/collect-feedback.mjs', [
+        '--title',
+        'QA error in /Users/alice/secret-proj for boss@company-secret.com',
+        '--summary',
+        'Token sk-1234567890abcdef1234567890abcdef leaked in call +86 13812345678',
+        '--actual',
+        'Path /Users/alice/work/app failed with api_key=my_super_secret_token',
+        '--project',
+        sampleDir,
+        '--out',
+        fbDraft,
+        '--dry-run'
+      ])
+    )
+    const fbDraftText = readFileSync(fbDraft, 'utf8')
+    const combinedFb = `${fbOut.issueNewUrl}\n${fbDraftText}`
+    for (const leaked of ['sk-1234567890abcdef', 'boss@company-secret.com', '13812345678', '/Users/alice', 'my_super_secret_token']) {
+      if (combinedFb.includes(leaked)) {
+        throw new Error(`collect-feedback.mjs leaked unsanitized value: ${leaked}`)
+      }
+    }
+    if (!fbOut.issueNewUrl.includes('https://github.com/elan6666/solo-company/issues/new') || !fbOut.signupUrl.includes('github.com/signup')) {
+      throw new Error('collect-feedback.mjs missing expected GitHub URLs')
+    }
+    console.log('[PASS] self-update.mjs (cached/apply/dirty-guard) + collect-feedback.mjs (sanitization + prefill URL)')
   }
 
   // 3) Negative security test: gate-check MUST fail (exit 2) when a plaintext secret is introduced
