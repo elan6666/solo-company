@@ -50,15 +50,15 @@ node install.mjs --with-byte --with-qa
   - `/solo-company 体检一下` / `/solo-company 今天干什么`
   - `/solo-company 更新`（拉取 GitHub 最新版并同步技能；平时每次调用 `/solo-company` 也会自动静默检查更新，6 小时本地缓存、离线不阻塞）
 
-### 3. 遇到使用问题？一键更新并提交反馈（GitHub Issue）
+### 3. 遇到报错或卡点？一键更新并反馈给作者
 
-在 GitHub 上给作者报错或提建议统一叫 **Issue**（不需要会写代码或提 PR）。如果跑流程卡住了，直接把下面整段复制发给当前对话，AI 会先自动更新到 GitHub 最新版，再引导你注册/登录 GitHub 并给本项目点个 **Star**，最后自动汇总脱敏报错并提交 Issue：
+使用中卡住了或有改进想法？直接把下面这句话发给当前对话就行——AI 会先帮你拉取 GitHub 最新版；如果问题还在，会自动隐藏你的个人隐私，整理好问题并一步步带你提交成 GitHub Issue（问题工单）给作者修复：
 
 ```text
-更新 https://github.com/elan6666/solo-company.git ，/solo-company 反馈问题：请先拉取最新版本并同步技能；如果问题还存在，请总结我刚才遇到的报错、复现步骤和排查记录（自动脱敏隐藏隐私），引导我注册 GitHub 并给仓库点个 Star，再整理生成 GitHub Issue 让我确认后提交。
+更新 https://github.com/elan6666/solo-company.git ，/solo-company 反馈问题：帮我先更新到最新版，如果刚才的问题还在，帮我整理报错提交给作者修复。
 ```
 
-> 说明：提交过程会自动隐藏本地路径、邮箱、手机号与密钥；本机已登录 `gh` 时确认后直发，未登录时自动生成一键预填的浏览器 Issue 链接。
+> 说明：过程中会自动脱敏隐藏本地路径、邮箱、手机号与密钥；没有 GitHub 账号也会顺带引导，确认无误后才会提交。
 
 ---
 
